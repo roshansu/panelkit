@@ -29,7 +29,10 @@ jobs:
           node release/check-setup.mjs --example
           node sdk/assets.mjs
           npm --prefix runtime audit --audit-level=high
-          (cd sdk/javascript && npm publish --dry-run --access public --ignore-scripts)
+          (cd sdk/javascript && npm pack --dry-run --ignore-scripts)
+          (cd sdk/react && npm pack --dry-run --ignore-scripts)
+          npm install --prefix sdk/react --no-save --ignore-scripts react@19 react-dom@19
+          node --test sdk/react/test.mjs
           mvn -B -ntp -f sdk/java/pom.xml -Pcentral clean package
           test -s sdk/java/target/panelkit-spring-1.2.0-sources.jar
           test -s sdk/java/target/panelkit-spring-1.2.0-javadoc.jar
