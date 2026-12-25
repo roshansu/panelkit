@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.exe binary
+*.sig binary
+*.jar binary
+*.zip binary
+*.tgz binary
+*.nupkg binary
+**/panelkit binary
+registry.json -text
+release.json -text
+

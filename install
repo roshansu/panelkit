@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "$(uname -s)" in
+ Darwin) platform=darwin ;;
+ Linux) platform=linux ;;
+ MINGW*|MSYS*|CYGWIN*) platform=windows ;;
+ *) echo "Unsupported OS" >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+ arm64|aarch64) cpu=arm64 ;;
+ x86_64|amd64) cpu=amd64 ;;
+ *) echo "Unsupported CPU" >&2; exit 1 ;;
+esac
+if [ "$platform" = windows ]; then exec "$base/windows-$cpu/panelkit.exe" install "$@"; fi
+exec "$base/$platform-$cpu/panelkit" install "$@"
