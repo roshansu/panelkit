@@ -1,0 +1,129 @@
+const $=id=>document.getElementById(id)
+const escapeHtml=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const base='https://github.com/roshansu/panelkit'
+const langs={
+ javascript:['JavaScript','Node.js 22 and npm','node --version\nnpm --version','npm init -y\nnpm install @panelkiit/core@1.2.0','node app.mjs','https://www.npmjs.com/package/@panelkiit/core','npm','https://nodejs.org/'],
+ java:['Java','JDK 17 and Maven 3.9','java -version\nmvn -version','mvn dependency:resolve','mvn compile exec:java','https://central.sonatype.com/artifact/io.github.roshansu/panelkit-spring/1.2.0','Maven Central','https://adoptium.net/'],
+ dotnet:['.NET','.NET 8 SDK','dotnet --version','dotnet new console --framework net8.0\ndotnet add package PanelKit --version 1.2.0','dotnet run','https://www.nuget.org/packages/PanelKit/1.2.0','NuGet','https://dotnet.microsoft.com/download/dotnet/8.0']
+}
+const pages={
+ installation:['Getting started','Installation','Download','Install the SDK and build your first admin panel.'],
+ example:['Getting started','Your first panel','Rocket','Build a customer directory and an invoice form, then connect the two.'],
+ cli:['Getting started','CLI & preview','SquareTerminal','Install the optional command-line tool and preview a local configuration.'],
+ resources:['Building panels','Resources','Box','Group records into resources with a name and a set of fields.'],
+ forms:['Building panels','Forms & fields','FileText','Choose input types and constrain the values people can enter.'],
+ relationships:['Building panels','Relationships','Link2','Let each invoice point to a customer.'],
+ actions:['Building panels','Actions','Zap','Give a record a one-click update.'],
+ widgets:['Building panels','Dashboard widgets','LayoutDashboard','Summarize invoice amounts with an aggregate.'],
+ hosting:['Reference','Backend integration','Server','Move from a local preview to a panel backed by your application.'],
+ help:['Reference','Troubleshooting','CircleHelp','Resolve package, runtime and preview errors.']
+}
+let lang='javascript',slug='installation',headings=[]
+const link=(id,l=lang)=>'#'+id+'/'+l
+const badge={javascript:'<b class="js">JS</b>',java:'<svg width="23" height="25" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-width="1.7"><path stroke="#ee5520" d="M14 1c2 5-10 6-3 12M18 5q-9 5-4 8"/><path stroke="#317ba7" d="M7 14q-8 3 10 2M6 18q1 6 11 2M19 15q6-1 0 5M4 22q-6 4 16 2M8 27q12 0 14-3"/></svg>',dotnet:'<b class="net">.NET</b>'}
+function highlight(s){
+ return s.split(/("[^"\n]*"|\b(?:import|from|const|var|using|class|public|throws|static|void|new|String|Panel|Field|Resource|Files|Path|System|Exception)\b|\b\w+(?=\())/g).map((t,i)=>i%2?'<span class="'+(t.startsWith('"')?'str':/^[A-Z]/.test(t)?'type':'key')+'">'+escapeHtml(t)+'</span>':escapeHtml(t)).join('')
+}
+function code(s,file='Terminal'){
+ return '<div class="code"><div>'+icons[file==='Terminal'?'SquareTerminal':'FileCode']+file+'<button class="copy" aria-label="Copy '+file+'" title="Copy">'+icons.Copy+'</button></div><pre tabindex="0"><code>'+highlight(s)+'</code></pre></div>'
+}
+function h(title){headings.push(title);return '<h2 id="section'+headings.length+'">'+title+'</h2>'}
+const note=s=>'<div class="note">'+icons.Lightbulb+'<div>'+s+'</div></div>'
+const p=s=>'<p>'+s+'</p>'
+const preview='<a class="primary" href="demo.html" target="_blank" rel="noopener">'+icons.Play+'Open live demo '+icons.ArrowUpRight+'</a>'
+const go=(id,label=pages[id][1])=>'<a href="'+link(id)+'">'+label+'</a>'
+const snippets={
+ resources:['Resource.make("Customers")','Give the resource a unique name. The SDK uses it in navigation and as the key for its model. Add at least one field before previewing.','Add a Phone field after Email and regenerate the file. Open Customers to see the extra column.'],
+ forms:['Field.make("Status").options("Draft", "Paid")','Options turn a text field into a select input. Amount uses the number type. Name uses required() to make the input mandatory.','Add “Overdue” as a third option. Keep “Paid” so the Mark paid action still selects a valid value.'],
+ relationships:['Field.make("Customer").belongsTo("Customers")','Customer is the field on an invoice. Customers must match the name of the target resource exactly.','Create a customer first, then select that customer on a new invoice. This configures the form. A database foreign key still belongs in your schema.'],
+ actions:['.action("Mark paid", "Status", "Paid")','The arguments are the button label, the target field and the replacement value. This action changes the status only. It does not process a payment.','Create a draft invoice, then use Mark paid on its row and check the new status. Authorize updates in the backend before using real data.'],
+ widgets:['.widget("Revenue", "sum", "Amount")','The widget displays a label and sums the numeric Amount field. Draft invoices count toward the total too.','Add an invoice with an amount of 25 and check the change in the total. For cash collected, filter paid invoices in your backend.']
+}
+function article(){
+ const [label,req,check,install,run,url,registry,tools]=langs[lang]
+ const [[file,source],[manifest,project]]=Object.entries(samples[lang])
+ const download='<a class="download" href="'+lang+'.zip" download>'+icons.Download+'Download '+label+' project</a>'
+ const local=()=>h('Preview the panel')+p('With the '+go('cli','PanelKit CLI')+' installed, run this from the folder containing <code>panelkit.json</code>.')+code('panelkit preview')+p('Open the HTML file printed by the command. The preview uses temporary records that reset on reload. You can also try the same configuration here.')+preview
+ const build=()=>h('Run the example')+p('Run from the project root. This writes <code>panelkit.json</code> in the current directory, replacing any existing copy.')+code(run)+p('Check the resources array for <strong>Customers</strong> and <strong>Invoices</strong>. The postgres setting describes the intended database. This example needs no database connection.')
+ if(slug==='installation')return h('Requirements')+p('You’ll need <a href="'+tools+'">'+req+'</a>'+(lang==='java'?' (<a href="https://maven.apache.org/download.cgi">get Maven</a>)':'')+'. Check your versions in a terminal.')+code(check)+h('Install PanelKit')+p('Start in an empty project folder. '+(lang==='java'?'Save this Maven project as <code>pom.xml</code>, then resolve dependencies.':lang==='dotnet'?'Create a console app and add the PanelKit package.':'Initialize a Node.js project and install the official SDK.'))+(lang==='java'?code(project,manifest):'')+code(install)+note('This guide uses SDK <strong>1.2.0</strong> from <a href="'+url+'">'+registry+'</a>.'+(lang==='javascript'?' The scope <code>@panelkiit</code> has two i’s.':''))+h('Create your first panel')+p('Save the following as <code>'+file+'</code>'+(lang==='java'?' (create the source folders first)':lang==='dotnet'?' (replace the generated contents)':'')+'. Or extract the complete project into a separate folder and '+go('example','follow the walkthrough')+'.')+download+code(source,file)+build()+local()
+ if(slug==='example')return h('Get the starter')+p('Install '+req+' using the '+go('installation','installation guide')+'. Extract this ZIP and open a terminal in the extracted folder.')+download+code((lang==='javascript'?'npm install':lang==='java'?'mvn dependency:resolve':'dotnet restore'))+h('Read the source')+p('The Customers resource defines contact details. Invoices adds a customer picker, a status action and an amount summary.')+code(source,file)+build()+local()+h('Try the workflow')+p('Create a customer, then add a draft invoice for that customer. Enter 100 for Amount. Save and choose Mark paid. Check that Status changes to Paid and the sum stays the same.')
+ if(slug==='cli')return h('Install the CLI')+p('Use the command for your operating system. The installer selects the platform binary. Review the <a href="'+base+'/blob/main/install.ps1">PowerShell</a> or <a href="'+base+'/blob/main/install.sh">shell installer</a> before running it.')+code('irm https://raw.githubusercontent.com/roshansu/panelkit/main/install.ps1 | iex','Windows · PowerShell')+code('curl -fsSL https://raw.githubusercontent.com/roshansu/panelkit/main/install.sh | sh','macOS & Linux')+h('Verify installation')+p('Open a new terminal to pick up changes to PATH.')+code('panelkit version')+note('The v1.2.0 binaries do not have a Windows publisher signature or Apple notarization. Follow your organization’s software policy.')+h('Generate a configuration')+p('Follow '+go('example')+' to write the invoice configuration. For a separate blank project, run this command in a new folder instead.')+code('panelkit init')+local()
+ if(snippets[slug]){
+ const [line,info,exercise]=snippets[slug]
+ return h('How it works')+p(info)+code(lang==='dotnet'?line.replace(/\.([a-z])/g,(_,c)=>'.'+c.toUpperCase()):line,label+' · excerpt')+h('Try it')+p(exercise)+preview+h('Complete example')+p('Edit <code>'+file+'</code> in the '+go('example','starter project')+'. Regenerate the configuration after each edit.')+download+code(source,file)+code(run+'\npanelkit preview')
+ }
+ if(slug==='hosting')return h('Choose a host')+p('For '+label+', use '+({javascript:'Express with the @panelkiit/core/express export and Prisma',java:'Spring Boot with Hibernate',dotnet:'ASP.NET Core with Entity Framework Core'})[lang]+'. The downloaded project generates a configuration. It does not launch a server.')+h('Connect the application')+p('Mount the admin routes at <code>/admin</code> behind HTTPS. Resolve the current user from your authenticated session. In your data handler, enforce resource permissions and tenant boundaries on every request.')+p('<a href="'+base+'/blob/main/HOSTING.md">Host integration examples ↗</a> · <a href="'+base+'/blob/main/V06.md">ORM adapters ↗</a>')+h('Before deployment')+p('Verify signed-out requests are denied. Test read-only and editor roles separately and check that one tenant cannot access another tenant’s rows. Keep credentials out of the generated JSON.')+p('<a href="'+base+'/blob/main/SECURITY.md">Read the security guide ↗</a>')
+ return h('Package not found')+p('Check your package source and version against <a href="'+url+'">'+registry+'</a>. '+({javascript:'Use @panelkiit/core with two i’s and an .mjs extension.',java:'The group ID is io.github.roshansu. Java imports still use dev.panelkit. Check that Maven uses JDK 17.',dotnet:'Install the .NET SDK, not just the runtime. Run dotnet restore next to your .csproj.'})[lang])+code(check)+h('No configuration file')+p('Run the '+go('example','example')+' from the project root. Look for panelkit.json there before running preview.')+code(run)+h('Missing records')+p('The preview resets on reload. For durable data, connect a '+go('hosting','backend')+'. If a new field is missing, regenerate the JSON and open the newest HTML file.')+p('<a href="'+base+'/issues">Report a problem on GitHub ↗</a>')
+}
+function render(){
+ const [id,l]=location.hash.slice(1).split('/')
+ slug=Object.hasOwn(pages,id)?id:'installation'
+ lang=Object.hasOwn(langs,l)?l:'javascript'
+ headings=[]
+ const [group,title,,intro]=pages[slug]
+ document.title=title+' · '+langs[lang][0]+' · PanelKit Docs'
+ let last=''
+ $('nav').innerHTML=Object.entries(pages).map(([k,[g,t,i]])=>{
+ const label=last===g?'':'<strong>'+g+'</strong>';last=g
+ return label+'<a href="'+link(k)+'" '+(slug===k?'aria-current="page"':'')+'>'+icons[i]+t+'</a>'
+ }).join('')+'<a class="live" target="_blank" href="demo.html" rel="noopener">'+icons.Play+'Live demo'+icons.ArrowUpRight+'</a>'
+ let next=Object.keys(pages)[Object.keys(pages).indexOf(slug)+1]||'installation'
+ $('content').innerHTML='<div class="hero"><div class="crumb">'+group+icons.ChevronRight+'</div><h1>'+title+'</h1><p>'+intro+'</p></div>'+
+ (slug==='cli'?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+
+ article()+'<footer><a href="'+base+'/tree/main/docs">View source '+icons.ArrowUpRight+'</a><a href="'+link(next)+'">'+pages[next][1]+icons.ArrowRight+'</a></footer>'
+ $('toc').innerHTML='<strong>'+icons.List+'On this page</strong>'+headings.map((t,i)=>'<button data-index="'+(i+1)+'">'+t+'</button>').join('')+'<hr><a href="'+base+'/issues">'+icons.CircleHelp+'Get help '+icons.ArrowUpRight+'</a>'
+ $('nav').classList.remove('open')
+ scrollTo(0,0);track()
+}
+function track(){
+ let current=1
+ document.querySelectorAll('h2').forEach((el,i)=>{if(el.getBoundingClientRect().top<160)current=i+1})
+ if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)current=headings.length
+ document.querySelectorAll('[data-index]').forEach(el=>el.classList.toggle('active',+el.dataset.index===current))
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icons[el.dataset.icon])
+function mode(dark){
+ document.documentElement.classList.toggle('dark',dark)
+ $('theme').innerHTML=dark?icons.Sun:icons.Moon
+ try{localStorage.setItem('pkDocsTheme',dark?'dark':'light')}catch{}
+}
+try{mode(localStorage.getItem('pkDocsTheme')==='dark')}catch{mode(false)}
+$('theme').onclick=()=>mode(!document.documentElement.classList.contains('dark'))
+$('menu').onclick=()=>$('nav').classList.toggle('open')
+document.addEventListener('click',async e=>{
+ if(!e.target.closest('#menu'))$('nav').classList.remove('open')
+ const jump=e.target.closest('[data-index]')
+ if(jump) $('section'+jump.dataset.index).scrollIntoView()
+ const btn=e.target.closest('.copy')
+ if(btn){
+ const pre=btn.closest('.code').querySelector('pre')
+ try{await navigator.clipboard.writeText(pre.innerText);btn.innerHTML=icons.Check+'Copied'}
+ catch{getSelection().selectAllChildren(pre);btn.textContent='Press Ctrl/Cmd+C'}
+ setTimeout(()=>btn.innerHTML=icons.Copy,1800)
+ }
+})
+function search(){
+ const q=$('query').value.toLowerCase().trim()
+ const rows=[]
+ for(const [id,[g,t,,description]] of Object.entries(pages)){
+ const terms=[g,t,description,...(snippets[id]||[]),id==='hosting'?'Spring Boot Express Prisma Entity Framework Hibernate ASP.NET':id==='cli'?'Windows Linux macOS':id==='installation'?'SDK npm NuGet Maven dotnet node panelkiit':''].join(' ').toLowerCase()
+ for(const l of [lang,...Object.keys(langs).filter(k=>k!==lang)]){
+ if(q.split(/\s+/).every(w=>(terms+' '+langs[l][0].toLowerCase()+' '+l+' '+langs[l][6].toLowerCase()).includes(w))){
+ rows.push('<a href="'+link(id,l)+'">'+icons[pages[id][2]]+t+'<small>'+langs[l][0]+'</small></a>');break
+ }
+ }
+ }
+ $('matches').innerHTML=rows.join('')||'<p>No matches. Try “forms” or “CLI”.</p>'
+}
+$('search').onclick=()=>{$('query').value='';search();$('finder').showModal();$('query').focus()}
+$('query').oninput=search
+$('close').onclick=()=>$('finder').close()
+$('matches').onclick=()=>$('finder').close()
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('search').click()}
+ if(e.key==='Escape')$('nav').classList.remove('open')
+ if(e.target===$('query')&&e.key==='Enter')$('matches').querySelector('a')?.click()
+})
+addEventListener('hashchange',render)
+addEventListener('scroll',track,{passive:true})
+render()

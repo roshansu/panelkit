@@ -2,6 +2,8 @@
 
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
+[Documentation v1.3](https://roshansu.github.io/panelkit/) · [Live demo](https://roshansu.github.io/panelkit/demo.html) · [Guide sources](V13.md)
+
 ## SDK packages
 
 - JavaScript uses `npm install @panelkiit/core@1.2.0` (two i’s in the npm scope).
