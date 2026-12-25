@@ -13,21 +13,27 @@ import java.util.*;
 class HibernateCrudTest {
  @Entity(name="Purchase") @Table(name="purchases")
  public static class Purchase {
-  @Id @GeneratedValue Long id;
+  @Id String id=UUID.randomUUID().toString();
   String title,tenant;
   int quantity;
-  public Long getId(){return id;}
+  public String getId(){return id;}
   public String getTitle(){return title;} public void setTitle(String v){title=v;}
   public int getQuantity(){return quantity;} public void setQuantity(int v){quantity=v;}
   public String getTenant(){return tenant;} public void setTenant(String v){tenant=v;}
  }
  @Test void crud() throws Exception{
-  var factory=new LocalContainerEntityManagerFactoryBean();
-  factory.setDataSource(new DriverManagerDataSource("jdbc:h2:mem:studio;DB_CLOSE_DELAY=-1","sa",""));
-  factory.setPackagesToScan("dev.panelkit");factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
-  factory.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto","create-drop"));factory.afterPropertiesSet();
-  try{
-   var emf=factory.getObject();
+  String driver=System.getenv().getOrDefault("MATRIX_ENGINE","h2");
+  var config=new org.hibernate.cfg.Configuration().addAnnotatedClass(Purchase.class);
+  if(driver.equals("mongodb")){
+   config.setProperty("hibernate.dialect","com.mongodb.hibernate.dialect.MongoDialect");
+   config.setProperty("hibernate.connection.provider_class","com.mongodb.hibernate.jdbc.MongoConnectionProvider");
+  }else{
+   config.setProperty("hibernate.connection.username",System.getenv().getOrDefault("DB_USER","sa"));
+   config.setProperty("hibernate.connection.password",System.getenv().getOrDefault("DB_PASS",""));
+   config.setProperty("hibernate.hbm2ddl.auto","create-drop");
+  }
+  config.setProperty("jakarta.persistence.jdbc.url",System.getenv().getOrDefault("MATRIX_JDBC","jdbc:h2:mem:studio;DB_CLOSE_DELAY=-1"));
+  try(var emf=config.buildSessionFactory()){
    var panel=Panel.make("postgres").resources(Panel.Resource.make("Orders").form(Panel.Field.make("title"),Panel.Field.make("quantity","number")));
    var service=new HibernateCrud(panel,SharedEntityManagerCreator.createSharedEntityManager(emf),new JpaTransactionManager(emf),
       Map.of("Orders",new HibernateCrud.Binding(Purchase.class,"id","tenant")),r->(String)r.getAttribute("tenant"));
@@ -45,6 +51,6 @@ class HibernateCrudTest {
    req.setMethod("GET");assertTrue(service.handle(req,"Orders",null).toString().contains("Chair"));
    req.setMethod("DELETE");service.handle(req,"Orders",row);
    req.setMethod("GET");assertEquals(List.of(),service.handle(req,"Orders",null));
-  }finally{factory.destroy();}
+  }
  }
 }

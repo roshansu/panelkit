@@ -17,7 +17,7 @@ try {
       Orders: {
         model: db.order,
         tenantField: "tenant",
-        types: { id: "Int", quantity: "Int" },
+        types: { id: process.env.MATRIX_ENGINE==="mongodb"?"String":"Int", quantity: "Int" },
       },
     },
     { tenant: (ctx) => ctx.user.tenant, audit: (e) => events.push(e) },

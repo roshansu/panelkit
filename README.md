@@ -4,7 +4,7 @@ Build an admin panel from resource definitions in Java, JavaScript/TypeScript or
 
 ## Install v0.9.0
 
-PanelKit is proprietary. See [terms](LICENSE) before use. Git, Go and Node.js are unnecessary for the CLI. Review the installer before execution.
+PanelKit is open source under the [MIT License](LICENSE). Git, Go and Node.js are unnecessary for the CLI. Review the installer before execution.
 
 Windows PowerShell
 

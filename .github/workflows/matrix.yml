@@ -1,0 +1,45 @@
+name: ORM compatibility
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        type: choice
+        options: [all, mongodb, postgres, mysql, sqlserver]
+        default: all
+  push:
+    branches: [main]
+    paths: ['sdk/**','examples/orm/**','.github/workflows/matrix.yml','release/matrix.sh']
+permissions:
+  contents: read
+jobs:
+  crud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ${{ fromJSON(inputs.engine && inputs.engine != 'all' && format('["{0}"]', inputs.engine) || '["postgres","mysql","sqlserver","mongodb"]') }}
+        orm: [hibernate, prisma, ef]
+    env:
+      MATRIX_ENGINE: ${{ matrix.engine }}
+      MATRIX_ORM: ${{ matrix.orm }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: matrix.orm == 'hibernate'
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: actions/setup-dotnet@v4
+        if: matrix.orm == 'ef'
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test tenant isolation and CRUD
+        run: bash release/matrix.sh
+      - if: always()
+        run: docker rm -f panelkit-matrix || true

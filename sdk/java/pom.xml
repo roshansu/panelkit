@@ -1,11 +1,11 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.16</version><relativePath/></parent>
-  <groupId>dev.panelkit</groupId><artifactId>panelkit-spring</artifactId><version>0.9.0</version>
+  <groupId>dev.panelkit</groupId><artifactId>panelkit-spring</artifactId><version>1.0.0</version>
   <name>PanelKit Spring</name>
   <description>Admin panels for Spring Boot and Hibernate</description>
   <url>https://github.com/roshansu/panelkit</url>
-  <licenses><license><name>Proprietary</name><url>https://github.com/roshansu/panelkit/blob/main/LICENSE</url></license></licenses>
+  <licenses><license><name>MIT License</name><url>https://github.com/roshansu/panelkit/blob/main/LICENSE</url></license></licenses>
   <developers><developer><id>roshansu</id><name>roshansu</name></developer></developers>
   <scm><url>https://github.com/roshansu/panelkit</url><connection>scm:git:https://github.com/roshansu/panelkit.git</connection><developerConnection>scm:git:ssh://git@github.com/roshansu/panelkit.git</developerConnection></scm>
   <properties><java.version>17</java.version></properties>
@@ -21,6 +21,25 @@
     <resources><resource><directory>../..</directory><includes><include>LICENSE</include></includes></resource><resource><directory>../javascript</directory><includes><include>panelkit.html</include></includes></resource></resources>
   </build>
   <profiles>
+    <profile>
+      <id>matrix-sql</id>
+      <dependencies>
+        <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>com.microsoft.sqlserver</groupId><artifactId>mssql-jdbc</artifactId><scope>test</scope></dependency>
+      </dependencies>
+    </profile>
+    <profile>
+      <id>matrix-mongo</id>
+      <properties>
+        <hibernate.version>7.4.7.Final</hibernate.version>
+        <jakarta-persistence.version>3.2.0</jakarta-persistence.version>
+        <mongodb.version>5.11.0</mongodb.version>
+      </properties>
+      <dependencies>
+        <dependency><groupId>org.mongodb</groupId><artifactId>mongodb-hibernate</artifactId><version>1.0.0</version><scope>test</scope></dependency>
+      </dependencies>
+    </profile>
     <profile>
       <id>central</id>
       <build><plugins>
