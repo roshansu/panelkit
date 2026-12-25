@@ -14,7 +14,7 @@ const pages={
  spring:['CRUD tutorials','Spring Boot','Layers','Build an authenticated order manager with Hibernate and H2.'],
  aspnet:['CRUD tutorials','ASP.NET Core','Database','Manage orders with Entity Framework Core and SQLite.'],
  deployment:['Deployment','Production setup','ShieldCheck','Deploy a database-backed Orders panel with mutual TLS and staff roles.'],
- react:['Building panels','React SDK','Layers','Load a page of data into a custom React admin and keep rendering costs bounded.'],
+ react:['Building panels','React SDK','Layers','Build a dashboard, form and searchable table. Connect larger datasets with server pagination.'],
  resources:['Building panels','Resources','Box','Group records into resources with a name and a set of fields.'],
  forms:['Building panels','Forms & fields','FileText','Choose input types and constrain the values people can enter.'],
  relationships:['Building panels','Relationships','Link2','Let each invoice point to a customer.'],
@@ -46,7 +46,47 @@ const snippets={
  widgets:['.widget("Revenue", "sum", "Amount")','The widget displays a label and sums the numeric Amount field. Draft invoices count toward the total too.','Add an invoice with an amount of 25 and check the change in the total. For cash collected, filter paid invoices in your backend.']
 }
 function article(){
- if(slug==='react')return h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.6.0')+
+ if(slug==='react')return h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.7.0')+
+ h('Build a catalog')+p('Render this component in a React project that supports CSS imports. Add a product, then search and sort the list. This first example keeps changes in memory until you reload.')+code(`import { useState } from 'react'
+import { AdminPanel, Dashboard, StatCard, Chart, Widget,
+  Table, Form, TextInput, Select, Button } from '@panelkiit/react'
+import '@panelkiit/react/styles.css'
+
+export default function CatalogAdmin() {
+  const [rows, setRows] = useState([
+    {id: 1, name: 'Notebook', category: 'Paper'},
+    {id: 2, name: 'Pencil', category: 'Tools'}
+  ])
+  return (
+    <AdminPanel brand="Studio" theme="light"
+      tokens={{accent: '#6255ee', radius: '16px', gap: '16px'}}>
+      <main>
+        <h1>Catalog</h1>
+        <Dashboard>
+          <StatCard title="Products" value={rows.length}/>
+          <StatCard title="Orders" value={23} data={[2,5,3,7,6]}/>
+        </Dashboard>
+        <Chart title="Daily orders" type="area" data={[2,5,3,7,6]}
+          labels={['Mon','Tue','Wed','Thu','Fri']}/>
+        <Widget>
+          <Form onValues={data => setRows(old => [...old, {
+            id: old.length + 1, name: data.get('name'),
+            category: data.get('category')
+          }])}>
+            <TextInput name="name" label="Product name" required/>
+            <Select name="category" label="Category"
+              options={['Paper','Tools']}/>
+            <Button className="primary">Add product</Button>
+          </Form>
+          <Table rows={rows} columns={['name','category']}
+            searchable sortable paginated pageSize={5}/>
+        </Widget>
+      </main>
+    </AdminPanel>
+  )
+}`,'CatalogAdmin.jsx')+
+ h('Customize your panel')+p('Set theme to dark or light. Change tokens for accent, on, link, paper, ink, bg, font, gap, padding, radius and side. Supply icons as a map of names to React components. Use the sidebar and navbar slots for navigation. Pass a render function in each table column to customize its cells.')+
+ h('Explore the components')+p('The <a href="https://github.com/roshansu/panelkit/blob/main/sdk/react/gallery.jsx">interactive example source</a> covers tabs, bulk actions, calendar events, Kanban, uploads, rich text, drawers and the form builder. The <a href="https://github.com/roshansu/panelkit/blob/main/sdk/react/index.d.ts">API reference</a> lists the props. Your application manages storage and permissions.')+
  h('Serve the data')+p('Mount this Express handler after authentication and product read authorization. The example assumes a PostgreSQL pool and a products table with id and name. Pages start at zero.')+code(`app.get('/api/products', async (req,res,next) => {
   const page = Number(req.query.page ?? 0)
   const size = Number(req.query.size ?? 50)

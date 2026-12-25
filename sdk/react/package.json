@@ -1,9 +1,9 @@
 {
   "name": "@panelkiit/react",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "license": "MIT",
-  "description": "Headless React resource queries, pagination and virtual lists for PanelKit",
+  "description": "Customizable React admin components for dashboards, data tables and forms",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/roshansu/panelkit.git",
@@ -13,9 +13,21 @@
   "types": "./index.d.ts",
   "files": [
     "index.js",
-    "index.d.ts"
+    "index.d.ts",
+    "styles.css"
   ],
   "peerDependencies": {
     "react": ">=18"
+  },
+  "scripts": {
+    "build": "esbuild entry.js --bundle --format=esm --jsx=automatic --external:react --outfile=index.js",
+    "test": "node --test test.mjs",
+    "test:ui": "node browser-test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "playwright-core": "1.56.1"
   }
 }

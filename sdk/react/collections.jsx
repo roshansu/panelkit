@@ -1,0 +1,506 @@
+"use client";
+import React, { useState } from "react";
+import { Button, Icon, Select, FileUpload, TextInput } from "./ui.jsx";
+import { Pagination } from "./core.js";
+const getId = (r) => r.id;
+export function Table({
+  rows,
+  columns,
+  rowKey = getId,
+  onRowClick,
+  onSort,
+  sortable = false,
+  searchable = false,
+  filters = [],
+  paginated = false,
+  pageSize = 10,
+  bulkActions = [],
+  empty = "No records found",
+  sortIcon,
+  className = "",
+  ...props
+}) {
+  const [q, search] = useState(""),
+    [filter, apply] = useState({}),
+    [sort, setSort] = useState(null),
+    [page, setPage] = useState(0),
+    [selected, select] = useState([]);
+  const cols = columns.map((c) =>
+    typeof c === "string" ? { key: c, label: c } : c,
+  );
+  const get = (r, c) => (c.value ? c.value(r) : r[c.key]);
+  let visible =
+    searchable || filters.length
+      ? rows.filter(
+          (r) =>
+            (!q ||
+              cols.some((c) =>
+                String(get(r, c) ?? "")
+                  .toLowerCase()
+                  .includes(q.toLowerCase()),
+              )) &&
+            filters.every(
+              (f) => !filter[f.key] || String(r[f.key]) === filter[f.key],
+            ),
+        )
+      : rows;
+  if (sort && !onSort) {
+    const c = cols.find((c) => c.key === sort.key);
+    if (c)
+      visible = [...visible].sort(
+        (a, b) =>
+          String(get(a, c) ?? "").localeCompare(
+            String(get(b, c) ?? ""),
+            undefined,
+            { numeric: true },
+          ) * sort.d,
+      );
+  }
+  const n = visible.length,
+    size = Math.max(1, pageSize),
+    p = Math.min(page, Math.max(0, Math.ceil(n / size) - 1));
+  if (paginated) visible = visible.slice(p * size, p * size + size);
+  const ids = visible.map(rowKey),
+    chosen = visible.filter((r) => selected.includes(rowKey(r)));
+  function reset() {
+    setPage(0);
+    select([]);
+  }
+  return (
+    <div {...props} className={"scroll " + className}>
+      {(searchable ||
+        filters.length > 0 ||
+        (bulkActions.length > 0 && chosen.length > 0)) && (
+        <div className="pk-row filters">
+          {searchable && (
+            <TextInput
+              type="search"
+              aria-label="Search rows"
+              placeholder="Search…"
+              value={q}
+              onChange={(e) => {
+                search(e.target.value);
+                reset();
+              }}
+            />
+          )}
+          {filters.map((f) => (
+            <Select
+              key={f.key}
+              aria-label={f.label}
+              value={filter[f.key] ?? ""}
+              onChange={(e) => {
+                apply({ ...filter, [f.key]: e.target.value });
+                reset();
+              }}
+              options={[{ value: "", label: f.label }, ...f.options]}
+            />
+          ))}
+          {bulkActions.map((a) => (
+            <Button
+              type="button"
+              key={a.label}
+              disabled={!chosen.length}
+              onClick={() => {
+                a.run(chosen);
+                select([]);
+              }}
+            >
+              {a.label} ({chosen.length})
+            </Button>
+          ))}
+        </div>
+      )}
+      <table>
+        <thead>
+          <tr>
+            {bulkActions.length > 0 && (
+              <th>
+                <input
+                  aria-label="Select page"
+                  type="checkbox"
+                  checked={!!ids.length && chosen.length === ids.length}
+                  onChange={(e) => select(e.target.checked ? ids : [])}
+                />
+              </th>
+            )}
+            {cols.map((c) => (
+              <th
+                key={c.key}
+                aria-sort={
+                  sort?.key === c.key
+                    ? sort.d === 1
+                      ? "ascending"
+                      : "descending"
+                    : undefined
+                }
+              >
+                {(sortable || onSort) && c.sortable !== false ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = sort?.key === c.key ? -sort.d : 1;
+                      setSort({ key: c.key, d });
+                      reset();
+                      onSort?.(c.key, d);
+                    }}
+                  >
+                    {c.label ?? c.key}
+                    {sortIcon ?? <Icon name="sort" fallback="↕" />}
+                  </button>
+                ) : (
+                  (c.label ?? c.key)
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((r) => (
+            <tr
+              key={rowKey(r)}
+              tabIndex={onRowClick ? 0 : undefined}
+              onClick={(e) => {
+                if (!e.target.closest("input,button,a,select,textarea,label"))
+                  onRowClick?.(r);
+              }}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && e.key === "Enter")
+                  onRowClick?.(r);
+              }}
+            >
+              {bulkActions.length > 0 && (
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={"Select " + rowKey(r)}
+                    checked={selected.includes(rowKey(r))}
+                    onChange={(e) =>
+                      select(
+                        e.target.checked
+                          ? [...selected, rowKey(r)]
+                          : selected.filter((k) => k !== rowKey(r)),
+                      )
+                    }
+                  />
+                </td>
+              )}
+              {cols.map((c) => (
+                <td key={c.key}>
+                  {c.render ? c.render(r, get(r, c)) : get(r, c)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!visible.length && <p className="empty">{empty}</p>}
+      {paginated && (
+        <Pagination
+          page={p}
+          total={n}
+          size={size}
+          onChange={(i) => {
+            setPage(i);
+            select([]);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+export function Calendar({
+  value,
+  onChange,
+  events = [],
+  locale,
+  renderDay,
+  ...props
+}) {
+  const [cursor, set] = useState(
+    () => new Date(value ? value + "T12:00:00" : Date.now()),
+  );
+  const y = cursor.getFullYear(),
+    m = cursor.getMonth(),
+    offset = new Date(y, m, 1).getDay();
+  const fmt = (date, options) => date.toLocaleDateString(locale, options);
+  const shift = (n) => set(new Date(y, m + n, 1));
+  return (
+    <div {...props}>
+      <div className="pk-row">
+        <Button
+          type="button"
+          aria-label="Previous month"
+          onClick={() => shift(-1)}
+        >
+          ‹
+        </Button>
+        <b aria-live="polite">
+          {fmt(cursor, { year: "numeric", month: "long" })}
+        </b>
+        <Button type="button" aria-label="Next month" onClick={() => shift(1)}>
+          ›
+        </Button>
+      </div>
+      <div className="pk-month">
+        {Array.from({ length: 7 }, (_, i) => (
+          <b key={i}>{fmt(new Date(2023, 0, 1 + i), { weekday: "short" })}</b>
+        ))}
+        {Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => {
+          const day = [
+              y,
+              String(m + 1).padStart(2, "0"),
+              String(i + 1).padStart(2, "0"),
+            ].join("-"),
+            list = events.filter((e) => e.date === day);
+          return (
+            <button
+              type="button"
+              key={day}
+              style={{ gridColumn: i === 0 ? offset + 1 : undefined }}
+              aria-label={day}
+              aria-pressed={day === value}
+              onClick={() => onChange(day)}
+            >
+              {renderDay ? (
+                renderDay(day, list)
+              ) : (
+                <>
+                  {i + 1}
+                  {list.map((e, k) => (
+                    <small key={k}>{e.title}</small>
+                  ))}
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+function drag(e, i) {
+  e.dataTransfer.setData("application/x-panelkit-index", String(i));
+}
+function drop(e, items, move) {
+  e.preventDefault();
+  const s = e.dataTransfer.getData("application/x-panelkit-index");
+  if (/^\d+$/.test(s) && +s < items.length) move(+s);
+}
+export function Kanban({
+  columns,
+  items,
+  onChange,
+  renderItem = (item) => item.title,
+  ...props
+}) {
+  const move = (i, column) =>
+    onChange(items.map((r, j) => (j === i ? { ...r, column } : r)));
+  return (
+    <div {...props} className={"pk-board " + (props.className || "")}>
+      {columns.map((c) => (
+        <section
+          key={c.id}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => drop(e, items, (i) => move(i, c.id))}
+        >
+          <h3>{c.label}</h3>
+          {items.map(
+            (r, i) =>
+              r.column === c.id && (
+                <article key={r.id} draggable onDragStart={(e) => drag(e, i)}>
+                  {renderItem(r)}
+                  <Select
+                    aria-label={"Move " + r.title}
+                    value={c.id}
+                    onChange={(e) => move(i, e.target.value)}
+                    options={columns.map((x) => ({
+                      value: x.id,
+                      label: x.label,
+                    }))}
+                  />
+                </article>
+              ),
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+export function MediaManager({
+  items,
+  onUpload,
+  onRemove,
+  onSelect,
+  renderItem,
+  ...props
+}) {
+  return (
+    <div {...props}>
+      {onUpload && (
+        <FileUpload
+          multiple
+          accept="image/*"
+          label="Upload media"
+          onFiles={onUpload}
+        />
+      )}
+      <div className="pk-gallery">
+        {items.map((item) => (
+          <article key={item.id}>
+            <button type="button" onClick={() => onSelect?.(item)}>
+              {renderItem ? (
+                renderItem(item)
+              ) : (
+                <>
+                  <img loading="lazy" src={item.src} alt={item.name} />
+                  {item.name}
+                </>
+              )}
+            </button>
+            {onRemove && (
+              <Button
+                type="button"
+                aria-label={"Remove " + item.name}
+                onClick={() => onRemove(item)}
+              >
+                Remove
+              </Button>
+            )}
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+export function FormBuilder({
+  fields,
+  onChange,
+  types = ["text", "number", "date", "email", "textarea", "select"],
+  ...props
+}) {
+  function update(i, patch) {
+    onChange(fields.map((f, j) => (i === j ? { ...f, ...patch } : f)));
+  }
+  function move(i, j) {
+    const next = fields.slice();
+    next.splice(j, 0, ...next.splice(i, 1));
+    onChange(next);
+  }
+  return (
+    <div {...props}>
+      {fields.map((f, i) => (
+        <div
+          className="pk-row"
+          key={f.id}
+          draggable
+          onDragStart={(e) => drag(e, i)}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => drop(e, fields, (j) => move(j, i))}
+        >
+          <TextInput
+            aria-label="Field label"
+            value={f.label}
+            onChange={(e) => update(i, { label: e.target.value })}
+          />
+          <Select
+            aria-label="Field type"
+            options={types}
+            value={f.type}
+            onChange={(e) => update(i, { type: e.target.value })}
+          />
+          {f.type === "select" && (
+            <TextInput
+              aria-label="Comma separated options"
+              value={f.options?.join(",") ?? ""}
+              onChange={(e) =>
+                update(i, { options: e.target.value.split(",") })
+              }
+            />
+          )}
+          <label>
+            <input
+              type="checkbox"
+              checked={!!f.required}
+              onChange={(e) => update(i, { required: e.target.checked })}
+            />
+            Required
+          </label>
+          <Button
+            type="button"
+            disabled={!i}
+            aria-label="Move up"
+            onClick={() => move(i, i - 1)}
+          >
+            ↑
+          </Button>
+          <Button
+            type="button"
+            disabled={i === fields.length - 1}
+            aria-label="Move down"
+            onClick={() => move(i, i + 1)}
+          >
+            ↓
+          </Button>
+          <Button
+            type="button"
+            onClick={() => onChange(fields.filter((x) => x !== f))}
+          >
+            Remove
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        className="primary"
+        onClick={() =>
+          onChange([
+            ...fields,
+            {
+              type: types[0],
+              id:
+                crypto.randomUUID?.() ??
+                crypto.getRandomValues(new Uint32Array(4)).join("-"),
+              label: "New field",
+            },
+          ])
+        }
+      >
+        Add field
+      </Button>
+    </div>
+  );
+}
+export function SchemaFields({ fields, renderField, ...props }) {
+  return (
+    <div {...props} className={"fields " + (props.className || "")}>
+      {fields.map((f) => {
+        const Input =
+          f.type === "select"
+            ? Select
+            : f.type === "textarea"
+              ? "textarea"
+              : TextInput;
+        return (
+          <React.Fragment key={f.id}>
+            {renderField?.(f) ?? (
+              <label>
+                {f.label}
+                <Input
+                  aria-label={f.label}
+                  name={f.id}
+                  required={f.required}
+                  {...(Input === Select
+                    ? { options: f.options ?? [] }
+                    : Input === TextInput
+                      ? { type: f.type }
+                      : {})}
+                />
+              </label>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}

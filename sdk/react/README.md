@@ -2,6 +2,63 @@
 
 Install with `npm install @panelkiit/react react react-dom` (React 18 or newer).
 
+Import the stylesheet once. The following component runs entirely in React state. Reloading resets the list.
+
+```jsx
+import { useState } from 'react'
+import { AdminPanel, Dashboard, StatCard, Chart, Widget,
+  Table, Form, TextInput, Select, Button } from '@panelkiit/react'
+import '@panelkiit/react/styles.css'
+
+export default function CatalogAdmin() {
+  const [rows, setRows] = useState([
+    {id: 1, name: 'Notebook', category: 'Paper'},
+    {id: 2, name: 'Pencil', category: 'Tools'}
+  ])
+  return (
+    <AdminPanel brand="Studio" theme="light"
+      tokens={{accent: '#6255ee', radius: '16px', gap: '16px'}}>
+      <main>
+        <h1>Catalog</h1>
+        <Dashboard>
+          <StatCard title="Products" value={rows.length}/>
+          <StatCard title="Orders" value={23} data={[2,5,3,7,6]}/>
+        </Dashboard>
+        <Chart title="Daily orders" type="area" data={[2,5,3,7,6]}
+          labels={['Mon','Tue','Wed','Thu','Fri']}/>
+        <Widget>
+          <Form onValues={data => setRows(old => [...old, {
+            id: old.length + 1, name: data.get('name'),
+            category: data.get('category')
+          }])}>
+            <TextInput name="name" label="Product name" required/>
+            <Select name="category" label="Category"
+              options={['Paper','Tools']}/>
+            <Button className="primary">Add product</Button>
+          </Form>
+          <Table rows={rows} columns={['name','category']}
+            searchable sortable paginated pageSize={5}/>
+        </Widget>
+      </main>
+    </AdminPanel>
+  )
+}
+```
+
+## Component guide
+
+- Compose AdminPanel with sidebar and navbar slots, or provide your own layout. Sidebar accepts items, active and onSelect. Use Breadcrumbs and controlled or uncontrolled Tabs for navigation.
+- Set theme to dark or light, density to Compact, and tokens for accent, on, link, paper, ink, bg, text, mute, line, soft, radius, gap, padding, side and font. Include units for CSS lengths. Use icons to map navigation IDs, menu, separator, sort and close to React components. Add scoped styles after styles.css. Use classes to add classes to Card, Widget, Sidebar, Dashboard, Navbar and Button.
+- Dashboard lays out StatCard components. Chart supports nonnegative area, line and bar data with optional prior data and label formatters. DonutChart takes segments with name, n and color. Use Avatar, Badge, Spark and Card separately.
+- Table expects stable row IDs or a rowKey function. Define columns as property names or objects with key, label, value and render. Supply filters with key, label and options. Bulk actions have label and run(selectedRows) and apply only to the current page. For remote data supply onSort, pass already paged rows and pair with Pagination.
+- Form calls onValues with FormData. TextInput, TextArea and Select support ordinary React input props. FileUpload reports files through onFiles. Validate files and permissions on the server. Repeater edits controlled arrays. RichTextEditor edits Markdown for bold, italic and inline code with an escaped preview.
+- Use Modal, Drawer and Confirmation with open and onClose. Notification accepts duration in milliseconds and onClose. Alert announces errors.
+- Calendar uses local YYYY-MM-DD strings. Kanban items carry id, column and title. FormBuilder edits a field array that SchemaFields renders. MediaManager delegates uploading, selecting and removing through callbacks. The host owns persistence and authorization.
+
+See the [working gallery](https://github.com/roshansu/panelkit/blob/main/sdk/react/gallery.jsx) and [reference types](https://github.com/roshansu/panelkit/blob/main/sdk/react/index.d.ts). The gallery imports the local build. In your project import @panelkiit/react and its stylesheet.
+
+## Server pagination
+
 ```jsx
 import {useResource, Pagination, VirtualList} from '@panelkiit/react'
 import {useState} from 'react'
