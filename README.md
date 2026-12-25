@@ -2,7 +2,7 @@
 
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
-## Install v1.1.0
+## Install v1.2.0
 
 PanelKit is open source under the [MIT License](LICENSE). Git, Go and Node.js are unnecessary for the CLI. Review the installer before execution.
 
@@ -14,8 +14,9 @@ macOS or Linux
 
     curl -fsSL https://raw.githubusercontent.com/roshansu/panelkit/main/install.sh | sh
 
-Open a new terminal and run panelkit version. Alternatively extract the [universal ZIP](https://github.com/roshansu/panelkit/releases/tag/v1.1.0) and run ./install.cmd. Open studio.html for an offline demo.
+Open a new terminal and run panelkit version. Alternatively extract the [universal ZIP](https://github.com/roshansu/panelkit/releases/tag/v1.2.0) and run ./install.cmd. Open studio.html for an offline demo.
 
+- [Release setup and package checks](V12.md)
 - [Deployment checks and v1.1 changes](V11.md)
 - [Windows signing, Apple notarization and SDK registry setup](SIGNING.md)
 - [Security review](SECURITY.md) and [load test results](LOADTEST.md)

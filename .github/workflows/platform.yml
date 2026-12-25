@@ -13,7 +13,7 @@ on:
       version:
         description: Signed channel version
         required: true
-        default: '1.1.0'
+        default: '1.2.0'
 permissions:
   contents: read
   id-token: write
@@ -127,9 +127,16 @@ jobs:
             codesign -dv --verbose=4 "$bin" 2>&1 | grep 'Authority=Developer ID Application:'
           done
           (cd channel && zip -q ../mac.zip darwin-*/panelkit)
-          xcrun notarytool submit mac.zip --key "$vault/key.p8" --key-id "$KEY_ID" --issuer "$ISSUER" --wait --output-format json > receipt.json
+          mkdir -p image
+          cp -R channel/darwin-{amd64,arm64} image/
+          hdiutil create -volname PanelKit -srcfolder image -format UDZO PanelKit.dmg
+          codesign --timestamp --keychain "$chain" --sign "$IDENTITY" PanelKit.dmg
+          codesign --verify --strict PanelKit.dmg
+          xcrun notarytool submit PanelKit.dmg --key "$vault/key.p8" --key-id "$KEY_ID" --issuer "$ISSUER" --wait --output-format json > receipt.json
           jq -e '.status == "Accepted"' receipt.json
-          for bin in channel/darwin-*/panelkit; do spctl --assess --type execute --verbose "$bin"; done
+          xcrun stapler staple PanelKit.dmg
+          xcrun stapler validate PanelKit.dmg
+          spctl --assess --type open --context context:primary-signature --verbose PanelKit.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: signed-${{ runner.os }}-${{ inputs.version }}
@@ -139,4 +146,6 @@ jobs:
         if: runner.os == 'macOS'
         with:
           name: notarization-receipt
-          path: receipt.json
+          path: |
+            receipt.json
+            PanelKit.dmg

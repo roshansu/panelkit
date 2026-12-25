@@ -30,9 +30,9 @@ jobs:
           go vet ./...
           go test -race ./...
           go build -o dist/panelkit .
-          mkdir -p dist/v11
-          cp examples/studio.json dist/v11/panelkit.json
-          (cd dist/v11 && ../panelkit preview && mv panelkit-*.html studio.html)
+          mkdir -p dist/v12
+          cp examples/studio.json dist/v12/panelkit.json
+          (cd dist/v12 && ../panelkit preview && mv panelkit-*.html studio.html)
         shell: bash
       - name: Test plugin execution in Chromium
         env:
@@ -42,3 +42,4 @@ jobs:
           ./node_modules/.bin/playwright install chromium
           node examples/plugin-test.cjs
           node examples/script-test.cjs
+          node examples/setup-test.cjs

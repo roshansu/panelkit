@@ -7,7 +7,7 @@ const assert=require("node:assert/strict");
   const p=await browser.newPage();
   p.setDefaultTimeout(9000);
   p.on("pageerror",e=>console.error(e.message));
-  await p.goto(process.env.STUDIO_URL || pathToFileURL("dist/v11/studio.html").href);
+  await p.goto(process.env.STUDIO_URL || pathToFileURL("dist/v12/studio.html").href);
   await p.waitForFunction(()=>!busy);
   const types=await p.evaluate(()=>invokePlugin({script:"()=>[typeof fetch,typeof document,typeof process,typeof Worker,typeof globalThis.postMessage]"},{}));
   assert.deepEqual(types,Array(5).fill("undefined"));

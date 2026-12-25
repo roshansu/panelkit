@@ -168,17 +168,34 @@ func create(path string, data []byte) error {
 	_, err = f.Write(data)
 	return errors.Join(err, f.Close())
 }
+
+//go:embed setup.html
+var setupGuide []byte
+
 func run(args []string) error {
 	if len(args) == 0 || args[0] == "--help" {
-		fmt.Println("PanelKit 1.1 | channel [BASE PUBLIC_KEY|on|off] | install [--no-path] | update | check-update | user NAME ROLE | init [--framework spring-boot|express|nestjs|nextjs|aspnet] [--database postgres|mysql|sqlserver|mongodb] | detect | preview | generate | prepare | serve [--oidc] [--generated] [--role viewer|editor|admin]")
+		fmt.Println("PanelKit 1.2 | release-setup [file.html] | channel [BASE PUBLIC_KEY|on|off] | install [--no-path] | update | check-update | user NAME ROLE | init [--framework spring-boot|express|nestjs|nextjs|aspnet] [--database postgres|mysql|sqlserver|mongodb] | detect | preview | generate | prepare | serve [--oidc] [--generated] [--role viewer|editor|admin]")
 		return nil
 	}
 	switch args[0] {
-	case "install", "update", "channel", "check-update":
+	case "install", "update", "channel", "check-update", "release-setup":
 	default:
 		autoCheck()
 	}
 	switch args[0] {
+	case "release-setup":
+		file := "panelkit-setup.html"
+		if len(args) == 2 {
+			file = args[1]
+		}
+		if len(args) > 2 || !strings.EqualFold(filepath.Ext(file), ".html") {
+			return errors.New("usage: panelkit release-setup [file.html]")
+		}
+		if err := create(file, setupGuide); err != nil {
+			return err
+		}
+		fmt.Println("Open", file, "in a browser. The checklist never asks for credentials.")
+		return nil
 	case "channel":
 		return channelCommand(args[1:])
 	case "version", "--version":
