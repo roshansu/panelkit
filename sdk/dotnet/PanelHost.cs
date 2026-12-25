@@ -134,7 +134,7 @@ public sealed class PanelHost {
         var resource=req.RouteValues["resource"]?.ToString();
         if(resource==null){
             var page=config.DeepClone();
-            page["native"]=true;page["inboxDB"]=inboxSource!=null;page["account"]=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity.Name)));page["role"]=role;
+            page["disableExecutables"]=Environment.GetEnvironmentVariable("PANELKIT_DISABLE_EXECUTABLES")=="1";page["native"]=true;page["inboxDB"]=inboxSource!=null;page["account"]=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity.Name)));page["role"]=role;
             var models=page["models"].AsObject();
             var resources=page["resources"].AsArray();
             foreach(var r in resources.ToArray()){

@@ -4,7 +4,7 @@
   "license": "MIT",
   "description": "PanelKit admin panels for JavaScript, Express and Prisma",
   "repository": {"type":"git","url":"git+https://github.com/roshansu/panelkit.git","directory":"sdk/javascript"},
-  "files":["*.mjs","*.mts","panelkit.html","LICENSE"],
+  "files":["*.mjs","*.mts","panelkit.html","LICENSE","THIRD_PARTY_NOTICES"],
   "type": "module",
   "exports": {
     ".": "./index.mjs",

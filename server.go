@@ -105,11 +105,12 @@ func serve(prepare bool, args []string) error {
 		fmt.Printf("Open http://%s/#%s\n", host, key)
 	}
 	server := http.Server{Handler: routes, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
-	return server.Serve(l)
+	return serveUntilStopped(&server, func() error { return server.Serve(l) })
 }
 func handler(c Config, s *store, host, key string) http.Handler {
 	mux := http.NewServeMux()
-	personal(mux, key, c.Role, s)
+	c.DisableExecutables = c.DisableExecutables || os.Getenv("PANELKIT_DISABLE_EXECUTABLES") == "1"
+	personal(mux, key, c.Role, s, c.DisableExecutables)
 	visible := c
 	visible.Resources = []Resource{}
 	visible.Models = map[string]Model{}

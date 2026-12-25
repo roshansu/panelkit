@@ -28,6 +28,7 @@ type browserSession struct {
 	expires, idle time.Time
 }
 type authGate struct {
+	store          *store
 	host, acl, acr string
 	oauth          oauth2.Config
 	verify         *oidc.IDTokenVerifier
@@ -100,7 +101,7 @@ func buildGate(ctx context.Context, c Config, s *store) (*authGate, error) {
 	if _, e = httpsURL(meta.JWKS); e != nil {
 		return nil, e
 	}
-	gate := &authGate{host: u.Host, acl: acl, acr: os.Getenv("PANELKIT_ACR"),
+	gate := &authGate{store: s, host: u.Host, acl: acl, acr: os.Getenv("PANELKIT_ACR"),
 		oauth:  oauth2.Config{ClientID: id, ClientSecret: secret, Endpoint: ep, Scopes: []string{oidc.ScopeOpenID}, RedirectURL: origin + "/oidc/callback"},
 		verify: provider.Verifier(&oidc.Config{ClientID: id}), key: oauth2.GenerateVerifier(),
 		pending: map[string]flow{}, active: map[string]browserSession{}, routes: map[string]http.Handler{}}
@@ -125,7 +126,7 @@ func serveOIDC(c Config, s *store) error {
 	}
 	server := http.Server{Addr: addr, Handler: gate, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 20 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32768, TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12}}
 	fmt.Printf("OIDC mode https://%s/\n", gate.host)
-	return server.ListenAndServeTLS(os.Getenv("PANELKIT_CERT"), os.Getenv("PANELKIT_KEY"))
+	return serveUntilStopped(&server, func() error { return server.ListenAndServeTLS(os.Getenv("PANELKIT_CERT"), os.Getenv("PANELKIT_KEY")) })
 }
 func cookie(w http.ResponseWriter, name, value string, seconds int) {
 	http.SetCookie(w, &http.Cookie{Name: name, Value: value, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: seconds})
@@ -154,6 +155,9 @@ func (g *authGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	if r.TLS == nil || r.Host != g.host || r.Method != "GET" && r.Header.Get("Origin") != "https://"+g.host {
 		w.WriteHeader(403)
+		return
+	}
+	if probe(w, r, g.store) {
 		return
 	}
 	now := time.Now()

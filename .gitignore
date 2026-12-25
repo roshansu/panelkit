@@ -14,3 +14,4 @@ examples/dotnet/obj/
 /examples/orm/net/obj/
 /examples/orm/net/bin/
 /.panelkit-state/
+/runtime/node_modules/

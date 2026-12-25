@@ -143,7 +143,7 @@ export function panelKit({ panel, origin, identity, handle, inbox }) {
     const json = JSON.stringify({
       ...config,
       role,
-      native: true, inboxDB: !!inbox,
+      native: true, disableExecutables:process.env.PANELKIT_DISABLE_EXECUTABLES==="1" || !!config.disableExecutables, inboxDB: !!inbox,
       account: createHash("sha256")
         .update(String(res.locals.pk.id))
         .digest("hex"),

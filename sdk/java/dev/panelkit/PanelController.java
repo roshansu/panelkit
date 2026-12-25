@@ -147,6 +147,7 @@ public final class PanelController {
     public void page(HttpServletRequest req,HttpServletResponse res)throws IOException{
         String role=authorize(req,res);if(role==null)return;
         var page=config.deepCopy().put("native",true).put("role",role);
+        page.put("disableExecutables","1".equals(System.getenv("PANELKIT_DISABLE_EXECUTABLES")));
         page.put("inboxDB",inboxDB!=null);
         page.put("account",UUID.nameUUIDFromBytes(req.getUserPrincipal().getName().getBytes(StandardCharsets.UTF_8)).toString());
         var resources=page.putArray("resources");

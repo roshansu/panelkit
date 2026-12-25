@@ -10,21 +10,20 @@ permissions:
   contents: read
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main' && vars.PANELKIT_PUBLIC_TERMS == 'approved'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: sdk-publishing
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Require updated terms
+      - name: Verify SDK licensing
         run: |
-          test -s LICENSE
-          if grep -qi 'PanelKit is proprietary' LICENSE || grep -q UNLICENSED sdk/javascript/package.json || grep -q '<name>Proprietary</name>' sdk/java/pom.xml; then
-            echo "Replace provisional terms and SDK metadata before public publishing"
-            exit 1
-          fi
-          cp LICENSE sdk/javascript/LICENSE
+          grep -qx 'MIT License' LICENSE
+          cmp LICENSE sdk/javascript/LICENSE
+          grep -q '"license": "MIT"' sdk/javascript/package.json
+          grep -q '<name>MIT License</name>' sdk/java/pom.xml
+          grep -q '<PackageLicenseExpression>MIT</PackageLicenseExpression>' sdk/dotnet/PanelKit.csproj
       - uses: actions/setup-node@v4
         with:
           node-version: 24

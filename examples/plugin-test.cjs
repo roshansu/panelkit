@@ -4,7 +4,7 @@ const {chromium}=require("playwright-core"),{pathToFileURL}=require("url"),asser
  try{
  const p=await browser.newPage();p.setDefaultTimeout(9000);
  p.on("pageerror",e=>console.error(e.message));
- await p.goto(pathToFileURL("dist/v09/studio.html").href);
+ await p.goto(pathToFileURL("dist/v10/studio.html").href);
  await p.click("#market");
  const input=p.locator("dialog input[type=file]");
  await input.setInputFiles("examples/squares.json");

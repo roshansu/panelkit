@@ -22,12 +22,26 @@ var studio string
 //go:embed designer.js
 var designer string
 
+//go:embed plugins.js
+var plugins string
+
+//go:embed runtime/worker.bundle.js
+var worker string
+
+//go:embed THIRD_PARTY_NOTICES
+var credits string
+
+func pluginSource() string {
+	b, _ := json.Marshal(worker)
+	return "/*" + credits + "*/\n" + strings.Replace(plugins, "__WORKER__", string(b), 1) + "\n"
+}
+
 //go:embed market.js
 var market string
 
 //go:embed registry.json
 var registryData string
-var page = strings.Replace(template, "/*__STUDIO__*/", studio+"\n"+designer+"\n"+strings.Replace(market, "__REGISTRY__", registryData, 1), 1)
+var page = strings.Replace(template, "/*__STUDIO__*/", studio+"\n"+designer+"\n"+pluginSource()+strings.Replace(market, "__REGISTRY__", registryData, 1), 1)
 
 type Stack struct {
 	Language  string `json:"language"`
@@ -41,11 +55,12 @@ type Resource struct {
 	Fields []string `json:"fields"`
 }
 type Config struct {
-	Multi    bool             `json:"multi,omitempty"`
-	Models   map[string]Model `json:"models,omitempty"`
-	Role     string           `json:"role,omitempty"`
-	Database string           `json:"database,omitempty"`
-	Theme    map[string]any   `json:"theme,omitempty"`
+	DisableExecutables bool             `json:"disableExecutables,omitempty"`
+	Multi              bool             `json:"multi,omitempty"`
+	Models             map[string]Model `json:"models,omitempty"`
+	Role               string           `json:"role,omitempty"`
+	Database           string           `json:"database,omitempty"`
+	Theme              map[string]any   `json:"theme,omitempty"`
 	Stack
 	Resources []Resource `json:"resources"`
 }
@@ -155,7 +170,7 @@ func create(path string, data []byte) error {
 }
 func run(args []string) error {
 	if len(args) == 0 || args[0] == "--help" {
-		fmt.Println("PanelKit 0.9 | channel [BASE PUBLIC_KEY|on|off] | install [--no-path] | update | check-update | user NAME ROLE | init [--framework spring-boot|express|nestjs|nextjs|aspnet] [--database postgres|mysql|sqlserver|mongodb] | detect | preview | generate | prepare | serve [--oidc] [--generated] [--role viewer|editor|admin]")
+		fmt.Println("PanelKit 1.0 | channel [BASE PUBLIC_KEY|on|off] | install [--no-path] | update | check-update | user NAME ROLE | init [--framework spring-boot|express|nestjs|nextjs|aspnet] [--database postgres|mysql|sqlserver|mongodb] | detect | preview | generate | prepare | serve [--oidc] [--generated] [--role viewer|editor|admin]")
 		return nil
 	}
 	switch args[0] {

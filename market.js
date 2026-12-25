@@ -37,7 +37,7 @@ function reducerWorker(){
 let activeReducers=0;
 function calculateReducer(code,values){
   return new Promise((resolve,reject)=>{
-    if(activeReducers>=8 || values.length>10000) throw Error();
+    if(cfg.disableExecutables || activeReducers>=8 || values.length>10000) throw Error();
     const bytes=reducerBytes(code);
     const url=URL.createObjectURL(new Blob(["("+reducerWorker.toString()+")()"],{type:"text/javascript"}));
     let worker;
@@ -226,6 +226,7 @@ function versionNumber(v) {
 function validPack(p) {
   return (
     p &&
+    !(cfg.disableExecutables && (p.wasm || p.script)) &&
     typeof p.id === "string" &&
     /^[a-z][a-z0-9_]{0,47}$/.test(p.id) &&
     !Object.hasOwn(Object.prototype, p.id) &&
@@ -235,13 +236,14 @@ function validPack(p) {
     typeof p.version === "string" &&
     /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(p.version) &&
     Array.isArray(p.widgets) &&
-    p.widgets.length > 0 &&
+    (p.widgets.length>0 || (p.script && scriptPack(p))) &&
+    (p.script===undefined || scriptPack(p)) &&
     p.widgets.length <= 20 &&
     p.widgets.every(
       (w) =>
         typeof w.name === "string" &&
         w.name.trim() && w.name.length <= 55 &&
-        (catalog.some((c) => c.op === w.op) || (w.op==="wasm" && typeof p.wasm==="string")),
+        ((w.op==="script" && p.script && p.hooks.includes("widget")) || catalog.some((c) => c.op === w.op) || (w.op==="wasm" && typeof p.wasm==="string")),
     )
   );
 }
@@ -277,7 +279,7 @@ async function marketplace() {
       const raw=JSON.parse(await file.text());
       if(!validPack(raw)||raw.name.length>80||
         [...builtins,...remotePacks].some(p=>p.id===raw.id) ||
-        Object.keys(raw).some(k=>!["id","name","version","publisher","category","info","widgets","wasm"].includes(k))||
+        Object.keys(raw).some(k=>!["id","name","version","publisher","category","info","widgets","wasm","script","hooks","resource","action"].includes(k))||
         raw.widgets.some(w=>Object.keys(w).some(k=>!["op","name"].includes(k))))throw Error();
       if(raw.wasm!==undefined || raw.widgets.some(w=>w.op==="wasm")){
         if(!raw.widgets.some(w=>w.op==="wasm"))throw Error();
@@ -345,6 +347,14 @@ async function marketplace() {
       el(meta, "strong", p.name);
       el(meta, "p", p.publisher + " · v" + p.version);
       el(card, "p", p.info);
+      if(p.script){
+        el(card,"strong","JavaScript · "+p.hooks.join(" · "));
+        const details=el(card,"details");
+        el(details,"summary","Review source and access");
+        el(details,"p",(p.hooks.includes("widget")?"Selected field values. ":"")+(p.resource?"Record fields on "+p.resource+".":""));
+        const code=el(details,"pre",p.script);
+        code.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto";
+      }
       if(p.wasm)el(card,"strong","Executable · WebAssembly · numeric field access");
       const tags = el(card, "div");
       tags.className = "inline";
@@ -353,6 +363,12 @@ async function marketplace() {
       bar.className = "inline";
       if (!prev || newer)
         button(bar, newer ? "Update" : "Install", async (e) => {
+          if(p.script){
+            const access=(p.hooks.includes("widget")?"selected dashboard values ":"")+
+              (p.hooks.some(h=>h!=="widget")?"all record fields on "+p.resource:"");
+            if(!confirm("Allow "+p.name+" to run JavaScript with access to "+access+"? Review the source before approval."))return;
+            try{await invokePlugin(p,{hook:"initialize"})}catch{toast("Plugin failed initialization.");return}
+          }
           if(p.wasm && !confirm("Allow "+p.name+" to run WebAssembly on selected numeric fields? Only install plugins you trust."))return;
           if(p.wasm){
             try{await calculateReducer(p.wasm,[1,2])}
@@ -361,6 +377,7 @@ async function marketplace() {
           e.target.disabled = true;
           const pack = {
             id: p.id, wasm:p.wasm,
+            ...(p.script?{script:p.script,hooks:p.hooks,action:p.action,resource:p.resource}:{}),
             name: p.name,
             version: p.version,
             widgets: p.widgets.map(({ op, name }) => ({ op, name })),
@@ -407,7 +424,7 @@ async function marketplace() {
 $("#market").hidden = role !== "admin";
 $("#market").onclick = marketplace;
 $("#alerts").onclick = inbox;
-syncProfile().then(()=>{if(model()?.widgets?.some(w=>w.op==="wasm"))render()});
+syncProfile().then(()=>{if(!busy && resource() && (hooksFor("action").length || model()?.widgets?.some(w=>["wasm","script"].includes(w.op))))render()});
 if (hosted || (live && cfg.inboxDB))
   setInterval(() => {
     if (!document.hidden) syncProfile();

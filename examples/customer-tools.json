@@ -1,0 +1,22 @@
+{
+  "id": "customer_tools",
+  "name": "Customer tools",
+  "publisher": "PanelKit examples",
+  "version": "1.0.0",
+  "info": "Normalize customer names, check email addresses and chart field values.",
+  "category": "Operations",
+  "resource": "Customers",
+  "action": "Normalize name",
+  "hooks": [
+    "widget",
+    "action",
+    "validate"
+  ],
+  "widgets": [
+    {
+      "name": "Distribution",
+      "op": "script"
+    }
+  ],
+  "script": "({hook,record,values})=>{\n  if(hook===\"action\")return {changes:{Name:record.Name.trim().toUpperCase()}};\n  if(hook===\"validate\")return record.Email.includes(\"@\") && !record.Email.endsWith(\"@example.invalid\") || \"Enter a valid customer email.\";\n  if(hook===\"widget\"){\n    const counts=new Map();\n    for(const value of values)counts.set(value,(counts.get(value)||0)+1);\n    return {value:counts.size,caption:\"Unique values\",bars:[...counts].map(([label,n])=>({label,percent:100*n/values.length}))};\n  }\n  return true;\n}"
+}

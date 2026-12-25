@@ -30,7 +30,7 @@ func TestRelease(t *testing.T) {
 	save := func(p, v string) { must(os.WriteFile(p, []byte(v), 0600)) }
 	save(target, "old")
 	payload := "fixture"
-	releaseFile, e := json.Marshal(release{"0.9.1", map[string]string{platform: fmt.Sprintf("%x", sha256.Sum256([]byte(payload)))}})
+	releaseFile, e := json.Marshal(release{"1.0.1", map[string]string{platform: fmt.Sprintf("%x", sha256.Sum256([]byte(payload)))}})
 	must(e)
 	save(filepath.Join(root, "release.json"), string(releaseFile))
 	sig := filepath.Join(root, "release.sig")

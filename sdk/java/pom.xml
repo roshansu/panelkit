@@ -18,7 +18,7 @@
   </dependencies>
   <build>
     <sourceDirectory>dev</sourceDirectory>
-    <resources><resource><directory>../..</directory><includes><include>LICENSE</include></includes></resource><resource><directory>../javascript</directory><includes><include>panelkit.html</include></includes></resource></resources>
+    <resources><resource><directory>../..</directory><includes><include>LICENSE</include><include>THIRD_PARTY_NOTICES</include></includes></resource><resource><directory>../javascript</directory><includes><include>panelkit.html</include></includes></resource></resources>
   </build>
   <profiles>
     <profile>

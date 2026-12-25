@@ -185,6 +185,7 @@ function render(){
  const actions=tr.insertCell()
  if(incoming().length)button(actions,'Related',()=>relationships(rec))
  if(!editable)continue
+ for(const pack of hooksFor("action"))button(actions,pack.action,()=>pluginAction(pack,rec))
  for(const a of model().actions||[])button(actions,a.label,()=>batch([rec],a))
  for(const [label,img,fn] of [['Edit','edit',()=>edit(rec)],['Delete','trash',()=>{if(confirm('Delete '+rec.values[0]+'?'))save('DELETE',{id:rec.id})}]]){
  if(label==="Delete"&&role!=="admin")continue;const btn=el(actions,'button');btn.title=label;btn.setAttribute('aria-label',label);icon(btn,img);btn.onclick=fn
@@ -215,6 +216,11 @@ async function save(method,rec){
  if(busy)return
  busy=true
  try{
+ if(method!=="DELETE"){
+   const target=resource()
+   await validatePlugins(rec)
+   if(resource()!==target || !dialog.open)return
+ }
  if(live)await api(method,rec)
  else if(method==='POST')rows[index].unshift({...rec,id:String(Math.random())})
  else if(method==='PUT')rows[index]=rows[index].map(r=>r.id===rec.id?rec:r)

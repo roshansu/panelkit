@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -22,11 +23,15 @@ type notification struct {
 	Read    bool   `json:"read"`
 }
 type installation struct {
-	Wasm    string `json:"wasm,omitempty"`
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	Widgets []struct {
+	Script   string   `json:"script,omitempty"`
+	Hooks    []string `json:"hooks,omitempty"`
+	Resource string   `json:"resource,omitempty"`
+	Action   string   `json:"action,omitempty"`
+	Wasm     string   `json:"wasm,omitempty"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Version  string   `json:"version"`
+	Widgets  []struct {
 		Name string `json:"name"`
 		Op   string `json:"op"`
 	} `json:"widgets"`
@@ -36,7 +41,7 @@ type profile struct {
 	Installed map[string]installation `json:"installed"`
 }
 
-var profileMu sync.Mutex
+var profileMu [256]sync.Mutex
 
 func profileFile(actor string) string {
 	dir := os.Getenv("PANELKIT_STATE_DIR")
@@ -96,7 +101,7 @@ func (p *profile) add(msg string) {
 		p.Events = p.Events[:200]
 	}
 }
-func personal(mux *http.ServeMux, key, role string, s *store) {
+func personal(mux *http.ServeMux, key, role string, s *store, disabled bool) {
 	mux.HandleFunc("/_panel/profile", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key {
 			w.WriteHeader(403)
@@ -109,9 +114,12 @@ func personal(mux *http.ServeMux, key, role string, s *store) {
 			actor = "user:" + actor
 		}
 		path := profileFile(actor)
-		profileMu.Lock()
-		defer profileMu.Unlock()
-		p, rev, e := s.loadInbox(r.Context(), path)
+		lock := &profileMu[sha256.Sum256([]byte(path))[0]]
+		lock.Lock()
+		defer lock.Unlock()
+		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+		defer cancel()
+		p, rev, e := s.loadInbox(ctx, path)
 		if e != nil {
 			http.Error(w, "Cannot read profile", 500)
 			return
@@ -153,13 +161,34 @@ func personal(mux *http.ServeMux, key, role string, s *store) {
 				}
 				if cmd.Op == "install" {
 					a := cmd.Pack
-					if !identifier.MatchString(a.ID) || len(a.Name) > 80 || len(a.Version) > 32 || len(a.Widgets) == 0 || len(a.Widgets) > 20 || len(p.Installed) >= 100 && p.Installed[a.ID].ID == "" {
+					if disabled && (a.Script != "" || a.Wasm != "") {
+						w.WriteHeader(403)
+						return
+					}
+					if !identifier.MatchString(a.ID) || len(a.Name) > 80 || len(a.Version) > 32 || len(a.Widgets) == 0 && a.Script == "" || len(a.Widgets) > 20 || len(p.Installed) >= 100 && p.Installed[a.ID].ID == "" {
 						w.WriteHeader(400)
 						return
+					}
+					if a.Script != "" {
+						if len(a.Script) > 16384 || len(a.Hooks) < 1 || len(a.Hooks) > 3 || a.Wasm != "" {
+							w.WriteHeader(400)
+							return
+						}
+						for _, h := range a.Hooks {
+							if h != "widget" && (h != "action" && h != "validate" || !identifier.MatchString(a.Resource)) || h == "action" && (len(a.Action) == 0 || len(a.Action) > 60) {
+								w.WriteHeader(400)
+								return
+							}
+						}
 					}
 					hasReducer := false
 					for _, v := range a.Widgets {
 						switch v.Op {
+						case "script":
+							if a.Script == "" {
+								w.WriteHeader(400)
+								return
+							}
 						case "wasm":
 							hasReducer = true
 						case "sum", "count", "distinct", "avg", "bars", "ring":
@@ -185,7 +214,7 @@ func personal(mux *http.ServeMux, key, role string, s *store) {
 				w.WriteHeader(400)
 				return
 			}
-			if e = s.saveInbox(r.Context(), path, p, rev); e != nil {
+			if e = s.saveInbox(ctx, path, p, rev); e != nil {
 				if e == errConflict {
 					w.WriteHeader(409)
 					return
@@ -196,6 +225,13 @@ func personal(mux *http.ServeMux, key, role string, s *store) {
 		default:
 			w.WriteHeader(405)
 			return
+		}
+		if disabled {
+			for k, v := range p.Installed {
+				if v.Script != "" || v.Wasm != "" {
+					delete(p.Installed, k)
+				}
+			}
 		}
 		if role != "admin" {
 			p.Installed = nil

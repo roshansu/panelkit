@@ -127,6 +127,7 @@ function paint(card, w, data, fields) {
   const vals = data
     .map((r) => r.values[fields.indexOf(w.field)])
     .filter((v) => v !== undefined && v !== "");
+  if(w.op==="script")return drawScriptWidget(card,w,vals);
   if(w.op==="wasm")return drawReducer(card,w,vals);
   const sum = vals.reduce((n, v) => n + (Number(v) || 0), 0);
   if (w.op === "bars" || w.op === "ring") {
@@ -325,7 +326,7 @@ function designer(tab) {
           right,
           "Calculation",
           w.op,
-          w.plugin ? ["wasm",...catalog.map(p=>p.op)] : catalog.map((p) => p.op),
+          w.plugin ? [profile.installed[w.plugin]?.script?"script":"wasm",...catalog.map(p=>p.op)] : catalog.map((p) => p.op),
           (v) => {
             w.op = v;
             repaint();
@@ -554,7 +555,7 @@ function extensions(parent, m, refresh, feedback) {
     ...Object.values(profile.installed).flatMap((pack) =>
       pack.widgets.map((w) => ({
         ...w,
-        plugin:w.op==="wasm"?pack.id:undefined,
+        plugin:["script","wasm"].includes(w.op)?pack.id:undefined,
         info: pack.name + " · " + pack.version,
       })),
     ),

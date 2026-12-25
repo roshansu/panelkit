@@ -9,3 +9,4 @@
 registry.json -text
 release.json -text
 
+runtime/worker.bundle.js binary

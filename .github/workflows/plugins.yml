@@ -1,0 +1,44 @@
+name: Plugin runtime
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['runtime/**', '*.js', 'preview.html', '*.go', 'examples/*test.cjs', '.github/workflows/plugins.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify embedded guest runtime and run Go checks
+        run: |
+          npm ci --prefix runtime
+          npm --prefix runtime run build
+          git diff --exit-code -- runtime/worker.bundle.js | cut -c1-120
+          node sdk/assets.mjs
+          git diff --exit-code -- sdk/javascript/panelkit.html | cut -c1-120
+          go vet ./...
+          go test -race ./...
+          go build -o dist/panelkit .
+          mkdir -p dist/v10
+          cp examples/studio.json dist/v10/panelkit.json
+          (cd dist/v10 && ../panelkit preview && mv panelkit-*.html studio.html)
+        shell: bash
+      - name: Test plugin execution in Chromium
+        env:
+          BROWSER_CHANNEL: chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium
+          node examples/plugin-test.cjs
+          node examples/script-test.cjs

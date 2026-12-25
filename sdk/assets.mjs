@@ -9,6 +9,8 @@ const page = read("preview.html")
       "\n" +
       read("designer.js") +
       "\n" +
+      "/*"+read("THIRD_PARTY_NOTICES")+"*/\n"+
+      read("plugins.js").replace("__WORKER__",()=>JSON.stringify(read("runtime/worker.bundle.js")).replaceAll("<","\\u003c"))+"\n"+
       read("market.js").replace("__REGISTRY__", () => read("registry.json")),
   )
   .replace("<script>", '<script nonce="__NONCE__">')

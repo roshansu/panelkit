@@ -1,0 +1,1 @@
+{"name":"panelkit-plugin-runtime","private":true,"scripts":{"build":"esbuild worker.js --bundle --minify --platform=browser --outfile=worker.bundle.js"},"devDependencies":{"@jitl/quickjs-singlefile-browser-release-sync":"0.32.0","esbuild":"0.25.12","quickjs-emscripten-core":"0.32.0"}}

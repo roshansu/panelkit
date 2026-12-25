@@ -15,6 +15,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"time"
 )
 
 type store struct {
@@ -63,6 +64,9 @@ func connect(ctx context.Context, driver string) (*store, error) {
 	case "postgres", "sqlserver", "mysql":
 		s.db, err = sql.Open(driver, uri)
 		if err == nil {
+			s.db.SetMaxOpenConns(24)
+			s.db.SetMaxIdleConns(6)
+			s.db.SetConnMaxLifetime(30 * time.Minute)
 			err = s.db.PingContext(ctx)
 		}
 	case "mongodb":
