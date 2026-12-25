@@ -10,6 +10,9 @@ const pages={
  installation:['Getting started','Installation','Download','Install the SDK and build your first admin panel.'],
  example:['Getting started','Your first panel','Rocket','Build a customer directory and an invoice form, then connect the two.'],
  cli:['Getting started','CLI & preview','SquareTerminal','Install the optional command-line tool and preview a local configuration.'],
+ express:['CRUD tutorials','Express','Server','Manage orders with Express, Prisma and SQLite.'],
+ spring:['CRUD tutorials','Spring Boot','Layers','Build an authenticated order manager with Hibernate and H2.'],
+ aspnet:['CRUD tutorials','ASP.NET Core','Database','Manage orders with Entity Framework Core and SQLite.'],
  resources:['Building panels','Resources','Box','Group records into resources with a name and a set of fields.'],
  forms:['Building panels','Forms & fields','FileText','Choose input types and constrain the values people can enter.'],
  relationships:['Building panels','Relationships','Link2','Let each invoice point to a customer.'],
@@ -19,7 +22,8 @@ const pages={
  help:['Reference','Troubleshooting','CircleHelp','Resolve package, runtime and preview errors.']
 }
 let lang='javascript',slug='installation',headings=[]
-const link=(id,l=lang)=>'#'+id+'/'+l
+const hostFor=l=>Object.keys(hosts).find(k=>hosts[k].lang===l)
+const link=(id,l=lang)=>'#'+id+'/'+(hosts[id]?.lang||l)
 const badge={javascript:'<b class="js">JS</b>',java:'<svg width="23" height="25" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-width="1.7"><path stroke="#ee5520" d="M14 1c2 5-10 6-3 12M18 5q-9 5-4 8"/><path stroke="#317ba7" d="M7 14q-8 3 10 2M6 18q1 6 11 2M19 15q6-1 0 5M4 22q-6 4 16 2M8 27q12 0 14-3"/></svg>',dotnet:'<b class="net">.NET</b>'}
 function highlight(s){
  return s.split(/("[^"\n]*"|\b(?:import|from|const|var|using|class|public|throws|static|void|new|String|Panel|Field|Resource|Files|Path|System|Exception)\b|\b\w+(?=\())/g).map((t,i)=>i%2?'<span class="'+(t.startsWith('"')?'str':/^[A-Z]/.test(t)?'type':'key')+'">'+escapeHtml(t)+'</span>':escapeHtml(t)).join('')
@@ -40,6 +44,7 @@ const snippets={
  widgets:['.widget("Revenue", "sum", "Amount")','The widget displays a label and sums the numeric Amount field. Draft invoices count toward the total too.','Add an invoice with an amount of 25 and check the change in the total. For cash collected, filter paid invoices in your backend.']
 }
 function article(){
+ if(hosts[slug])return crudGuide(slug)
  const [label,req,check,install,run,url,registry,tools]=langs[lang]
  const [[file,source],[manifest,project]]=Object.entries(samples[lang])
  const download='<a class="download" href="'+lang+'.zip" download>'+icons.Download+'Download '+label+' project</a>'
@@ -58,7 +63,7 @@ function article(){
 function render(){
  const [id,l]=location.hash.slice(1).split('/')
  slug=Object.hasOwn(pages,id)?id:'installation'
- lang=Object.hasOwn(langs,l)?l:'javascript'
+ lang=hosts[slug]?.lang || (Object.hasOwn(langs,l)?l:'javascript')
  headings=[]
  const [group,title,,intro]=pages[slug]
  document.title=title+' · '+langs[lang][0]+' · PanelKit Docs'
@@ -67,10 +72,10 @@ function render(){
  const label=last===g?'':'<strong>'+g+'</strong>';last=g
  return label+'<a href="'+link(k)+'" '+(slug===k?'aria-current="page"':'')+'>'+icons[i]+t+'</a>'
  }).join('')+'<a class="live" target="_blank" href="demo.html?v=1.3" rel="noopener">'+icons.Play+'Live demo'+icons.ArrowUpRight+'</a>'
- let next=Object.keys(pages)[Object.keys(pages).indexOf(slug)+1]||'installation'
+ let next=slug==='cli'?hostFor(lang):Object.keys(pages)[Object.keys(pages).indexOf(slug)+1]||'installation'
  $('content').innerHTML='<div class="hero"><div class="crumb">'+group+icons.ChevronRight+'</div><h1>'+title+'</h1><p>'+intro+'</p></div>'+
- (slug==='cli'?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+
- article()+'<footer><a href="'+base+'/tree/main/docs">View source '+icons.ArrowUpRight+'</a><a href="'+link(next)+'">'+pages[next][1]+icons.ArrowRight+'</a></footer>'
+ (slug==='cli'?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(hosts[slug]?hostFor(k):slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+
+ article()+(slug==='installation'||slug==='example'?note('Ready for a database? '+go(hostFor(lang),'Build a working CRUD app with authentication and role permissions')+'.'):'')+'<footer><a href="'+base+'/tree/main/docs">View source '+icons.ArrowUpRight+'</a><a href="'+link(next)+'">'+pages[next][1]+icons.ArrowRight+'</a></footer>'
  $('toc').innerHTML='<strong>'+icons.List+'On this page</strong>'+headings.map((t,i)=>'<button data-index="'+(i+1)+'">'+t+'</button>').join('')+'<hr><a href="'+base+'/issues">'+icons.CircleHelp+'Get help '+icons.ArrowUpRight+'</a>'
  $('nav').classList.remove('open')
  scrollTo(0,0);track()
@@ -106,8 +111,8 @@ function search(){
  const q=$('query').value.toLowerCase().trim()
  const rows=[]
  for(const [id,[g,t,,description]] of Object.entries(pages)){
- const terms=[g,t,description,...(snippets[id]||[]),id==='hosting'?'Spring Boot Express Prisma Entity Framework Hibernate ASP.NET':id==='cli'?'Windows Linux macOS':id==='installation'?'SDK npm NuGet Maven dotnet node panelkiit':''].join(' ').toLowerCase()
- for(const l of [lang,...Object.keys(langs).filter(k=>k!==lang)]){
+ const terms=[g,t,description,hosts[id]?'authentication permissions roles database CRUD create read update delete '+hosts[id].orm+' '+hosts[id].db:'',...(snippets[id]||[]),id==='hosting'?'Spring Boot Express Prisma Entity Framework Hibernate ASP.NET':id==='cli'?'Windows Linux macOS':id==='installation'?'SDK npm NuGet Maven dotnet node panelkiit':''].join(' ').toLowerCase()
+ for(const l of (hosts[id]?[hosts[id].lang]:[lang,...Object.keys(langs).filter(k=>k!==lang)])){
  if(q.split(/\s+/).every(w=>(terms+' '+langs[l][0].toLowerCase()+' '+l+' '+langs[l][6].toLowerCase()).includes(w))){
  rows.push('<a href="'+link(id,l)+'">'+icons[pages[id][2]]+t+'<small>'+langs[l][0]+'</small></a>');break
  }

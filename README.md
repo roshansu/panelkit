@@ -2,7 +2,15 @@
 
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
-[Documentation v1.3](https://roshansu.github.io/panelkit/) · [Live demo](https://roshansu.github.io/panelkit/demo.html?v=1.3) · [Guide sources](V13.md)
+[Documentation v1.4](https://roshansu.github.io/panelkit/) · [Live demo](https://roshansu.github.io/panelkit/demo.html?v=1.3) · [Guide sources](V14.md)
+
+## Database-backed CRUD tutorials
+
+Each project includes local HTTPS, authentication and server-enforced viewer, editor and admin permissions.
+
+- [Express with Prisma and SQLite](https://roshansu.github.io/panelkit/#express/javascript)
+- [Spring Boot with Hibernate and H2](https://roshansu.github.io/panelkit/#spring/java)
+- [ASP.NET Core with EF Core and SQLite](https://roshansu.github.io/panelkit/#aspnet/dotnet)
 
 ## SDK packages
 

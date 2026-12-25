@@ -1,0 +1,8 @@
+*.pem
+*.db*
+data/
+bin/
+obj/
+target/
+node_modules/
+*.log
