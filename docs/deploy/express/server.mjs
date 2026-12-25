@@ -39,7 +39,9 @@ const app = express();
 app.disable("x-powered-by");
 app.use("/admin",host.router);
 app.use((_err,_req,res,_next)=>res.sendStatus(500));
-await db.order.count();
+if (!(await db.migration.findUnique({where:{version:1}})))
+  throw Error("Missing Orders migration 001");
+await db.order.findFirst();
 const server = createServer({
   cert:read("server.pem"), key:read("server.key"), ca:read("clients.pem"),
   requestCert:true, rejectUnauthorized:true, minVersion:"TLSv1.2"

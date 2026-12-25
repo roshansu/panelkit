@@ -64,6 +64,8 @@ public class Application {
 
     @Bean @Profile("!mongo")
     PanelController.Data relational(Panel panel, EntityManager em, PlatformTransactionManager tx) throws Exception {
+        if (em.createNativeQuery("SELECT version_no FROM panelkit_migrations WHERE version_no=1")
+            .getResultList().size()!=1) throw new IllegalStateException("Missing Orders migration 001");
         em.createQuery("from Purchase",Purchase.class).setMaxResults(1).getResultList();
         return new HibernateCrud(panel,em,tx,Map.of(
             "Orders",new HibernateCrud.Binding(Purchase.class,"id",null)),null);

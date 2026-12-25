@@ -2,6 +2,8 @@
 import os, subprocess, ssl, base64, json, time, re, threading, http.client
 from pathlib import Path
 
+if os.environ.get("GITHUB_ACTIONS")!="true" or Path.cwd().parent!=Path(os.environ["RUNNER_TEMP"]):
+    raise RuntimeError("Only run with disposable CI fixtures")
 framework = Path.cwd().name
 port, command = {
     "express": (8443, ["node", "server.mjs"]),
@@ -79,6 +81,8 @@ try:
     call("viewer","POST",draft,expected=403)
     call("admin","POST",draft,expected=403,source="https://other.invalid")
     call("editor","POST",{"values":["","Draft"]},expected=400)
+    call("editor","POST",{"values":["Invalid","Unknown"]},expected=400)
+    call("editor","POST",{"values":["x"*161,"Draft"]},expected=400)
     call("editor","POST",draft,expected=204)
     row,=call("viewer")
     assert row["values"]==draft["values"]
@@ -89,7 +93,10 @@ try:
     for role in ["viewer","editor"]:
         call(role,"DELETE",{"id":row["id"]},expected=403)
     stop()
+    grants=json.loads((keys/"roles.json").read_text())
+    (keys/"roles.json").write_text(json.dumps({k:v for k,v in grants.items() if v!="editor"}))
     start()
+    call("editor",expected=401 if framework=="express" else 403)
     call("admin",path="/admin/")
     persisted,=call("admin")
     assert persisted["values"]==change["values"]

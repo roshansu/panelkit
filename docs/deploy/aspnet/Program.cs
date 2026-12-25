@@ -43,7 +43,12 @@ builder.Services.AddAuthorization(o => o.AddPolicy("staff",
     p => p.RequireAuthenticatedUser().RequireRole("viewer","editor","admin")));
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
-    await scope.ServiceProvider.GetRequiredService<Store>().orders.AsNoTracking().Take(1).ToListAsync();
+{
+    var db=scope.ServiceProvider.GetRequiredService<Store>();
+    if (!(await db.panelkit_migrations.AsNoTracking().Where(m=>m.Id==1).Take(1).ToListAsync()).Any())
+        throw new InvalidOperationException("Missing Orders migration 001");
+    await db.orders.AsNoTracking().Take(1).ToListAsync();
+}
 app.Use(async (ctx,next) => {
     var cert = await ctx.Connection.GetClientCertificateAsync();
     var id = cert?.GetCertHashString(HashAlgorithmName.SHA256).ToLowerInvariant();
@@ -71,10 +76,16 @@ app.MapPanelKit(new PanelHost(panel, Required("ORIGIN"), (ctx,resource,body) => 
 app.Run();
 
 public class Store(DbContextOptions<Store> options):DbContext(options) {
+    public DbSet<Migration> panelkit_migrations => Set<Migration>();
     public DbSet<Order> orders => Set<Order>();
     protected override void OnModelCreating(ModelBuilder builder) {
-        if(Database.IsRelational()) builder.Entity<Order>().ToTable("orders");
-        else builder.Entity<Order>().ToCollection("orders");
+        if(Database.IsRelational()) {
+            builder.Entity<Order>().ToTable("orders");
+            builder.Entity<Migration>().ToTable("panelkit_migrations").Property(m=>m.Id).HasColumnName("version_no");
+        } else {
+            builder.Entity<Order>().ToCollection("orders");
+            builder.Entity<Migration>().ToCollection("panelkit_migrations");
+        }
     }
 }
 public class Order {
@@ -83,3 +94,5 @@ public class Order {
     public string title {get;set;} = "";
     public string status {get;set;} = "";
 }
+
+public class Migration { public int Id {get;set;} }

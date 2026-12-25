@@ -11,3 +11,8 @@ model Order {
   status String
   @@map("orders")
 }
+
+model Migration {
+  version Int @id @map("_id")
+  @@map("panelkit_migrations")
+}

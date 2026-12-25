@@ -11,3 +11,8 @@ model Order {
   status String @db.VarChar(12)
   @@map("orders")
 }
+
+model Migration {
+  version Int @id @map("version_no")
+  @@map("panelkit_migrations")
+}
