@@ -1,0 +1,18 @@
+{
+  "name": "@panelkit/core",
+  "version": "0.7.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./express": "./express.mjs",
+    "./prisma": "./prisma.mjs"
+  },
+  "peerDependencies": {
+    "express": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "express": {
+      "optional": true
+    }
+  }
+}

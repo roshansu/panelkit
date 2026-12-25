@@ -1,0 +1,114 @@
+[
+  {
+    "id": "pulse",
+    "name": "Status pulse",
+    "category": "Operations",
+    "info": "Compare workload and spot the largest status group.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "By status",
+        "op": "bars"
+      },
+      {
+        "name": "Largest share",
+        "op": "ring"
+      }
+    ]
+  },
+  {
+    "id": "ledger",
+    "name": "Revenue desk",
+    "category": "Finance",
+    "info": "View totals and average amounts side by side.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Gross amount",
+        "op": "sum"
+      },
+      {
+        "name": "Average ticket",
+        "op": "avg"
+      }
+    ]
+  },
+  {
+    "id": "reach",
+    "name": "Audience reach",
+    "category": "Customers",
+    "info": "Compare audience size and distinct customer segments.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Audience",
+        "op": "count"
+      },
+      {
+        "name": "Segments",
+        "op": "distinct"
+      }
+    ]
+  },
+  {
+    "id": "inventory",
+    "name": "Stock room",
+    "category": "Operations",
+    "info": "Track inventory volume and its distribution.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Units",
+        "op": "sum"
+      },
+      {
+        "name": "Item mix",
+        "op": "bars"
+      }
+    ]
+  },
+  {
+    "id": "quality",
+    "name": "Data profile",
+    "category": "Analytics",
+    "info": "Explore unique values and data distribution.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Cardinality",
+        "op": "distinct"
+      },
+      {
+        "name": "Distribution",
+        "op": "bars"
+      }
+    ]
+  },
+  {
+    "id": "portfolio",
+    "name": "Portfolio view",
+    "category": "Finance",
+    "info": "See the size, value and concentration of a portfolio.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Entries",
+        "op": "count"
+      },
+      {
+        "name": "Value",
+        "op": "sum"
+      },
+      {
+        "name": "Concentration",
+        "op": "ring"
+      }
+    ]
+  }
+]

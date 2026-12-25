@@ -1,0 +1,16 @@
+/dist/
+/panelkit-*.html
+/panelkit.json
+/panelkit.generated.json
+
+.panelkit-users*
+sdk/**/bin/
+sdk/**/obj/
+examples/dotnet/bin/
+examples/dotnet/obj/
+/sdk/java/target/
+/examples/hosts/net/bin/
+/examples/hosts/net/obj/
+/examples/orm/net/obj/
+/examples/orm/net/bin/
+/.panelkit-state/

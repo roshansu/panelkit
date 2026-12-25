@@ -1,0 +1,26 @@
+name: PanelKit release smoke tests
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: channel
+          persist-credentials: false
+      - name: Run universal installer
+        shell: bash
+        run: |
+          export PANELKIT_NO_PATH=1
+          ./install.cmd
+          test "$("$HOME/.panelkit/bin/panelkit" version)" = "0.7.0"
+

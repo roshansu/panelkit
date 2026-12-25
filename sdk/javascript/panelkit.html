@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PanelKit</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f6f7fb;--paper:#fff;--ink:#202537;--muted:#687187;--line:#e4e6ee;--accent:#5146cd;--r:12px;margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+body.dark{--bg:#12151e;--paper:#1b202e;--ink:#f5f6fc;--line:#343a49;--muted:#abb4ca;color-scheme:dark}
+aside,header,article,dialog,.stat{background:var(--paper);border:1px solid var(--line)}
+aside{display:flex;flex-direction:column;padding:22px 15px;gap:12px;border-width:0 1px 0 0}
+header,section,.bar,.foot,.brand,button,nav,.stat{display:flex;align-items:center;gap:10px}
+header,section,.foot{justify-content:space-between}
+header{height:72px;padding:0 4%;border-width:0 0 1px;color:var(--muted)}
+.brand{font-size:20px;letter-spacing:-.7px;padding:0 8px;margin-bottom:32px;overflow-wrap:anywhere}
+.logo,.primary{background:var(--accent);color:var(--on,white);border-color:transparent}
+.logo,.avatar,.tile{display:inline-grid;place-items:center;width:35px;height:35px;border-radius:var(--r);flex:none}
+.tile,.active,.avatar{background:color-mix(in srgb,var(--accent) 12%,var(--paper));color:var(--tone)}
+.avatar{border-radius:50%;font-size:12px;margin-right:10px;font-weight:700}
+small,p,th,.foot{color:var(--muted)}small{font-size:11px;font-weight:700;letter-spacing:1.4px;margin-left:10px}
+nav{align-items:stretch;flex-direction:column;gap:4px}
+button,input,select{font:inherit;color:inherit;padding:9px 13px;border:1px solid var(--line);border-radius:calc(var(--r)*.72);background:var(--paper);min-width:0}
+button{cursor:pointer;justify-content:center;font-weight:550;white-space:nowrap}
+button:hover{border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+nav button,th button,td button{border:1px solid transparent;background:transparent;justify-content:start}
+nav button{padding:12px}aside>button{margin-top:auto}
+svg{width:18px;height:18px;vertical-align:middle;flex:none}
+main{margin:34px 4%;max-width:1500px}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-1px}section{flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0}
+.stat,article,dialog{border-radius:var(--r);box-shadow:0 2px 4px #151a3204}
+.stat{padding:20px;gap:16px}.stat strong{display:block;font-size:22px}.tile{width:44px;height:44px}
+.bar,.foot{padding:16px 20px;flex-wrap:wrap}
+.bar input{margin-right:auto;width:min(290px,100%)}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}td,th{padding:13px 20px;border-block:1px solid var(--line);max-width:340px;overflow:hidden;text-overflow:ellipsis}
+th{background:var(--bg);font-size:13px;padding-block:10px}th button,td button{padding:3px}
+td:first-child{font-weight:600}td:last-child{text-align:right}td button{display:inline-flex;margin-left:8px;color:var(--muted)}
+tr:hover td{background:color-mix(in srgb,var(--accent) 4%,var(--paper))}
+.tag{display:inline-block;border-radius:22px;background:#e1f7ee;color:#11674d;padding:3px 10px;font-size:12px;font-weight:600}
+.pending{background:#fff1d6;color:#865410}.inactive{background:#eaedf5;color:#565d72}
+dialog{color:inherit;width:min(430px,94vw);padding:26px}dialog::backdrop{background:#11163166;backdrop-filter:blur(3px)}
+label{display:grid;gap:5px;margin:14px 0}dialog section{margin-top:20px}#error{color:#cf5043}main>p{margin-top:16px}
+.compact td{padding-block:6px}
+@media(max-width:850px){body{display:block}aside{padding:14px;display:grid;grid-template-columns:1fr auto;align-items:center}.brand{margin:0}aside small{display:none}nav{grid-row:2;grid-column:1/-1;flex-direction:row;overflow:auto}header{height:52px}.stat{padding:10px}.stats{gap:6px}.tile{display:none}.stat p{font-size:12px}.stat strong{font-size:17px}main{margin-top:18px}.bar,.foot{padding:12px}.bar input{width:100%}td,th{padding-inline:12px}h1{font-size:24px}}
+
+[hidden]{display:none!important}textarea{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}dialog{max-height:88vh;overflow:auto}
+#insights{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:20px}
+#insights article{padding:18px 22px}#insights h3{margin:0 0 12px;font-size:14px}
+.metric{display:grid;grid-template-columns:minmax(70px,1fr) 2fr auto;align-items:center;gap:12px;margin:7px 0;font-size:13px}
+.metric span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:8px;background:var(--bg);border-radius:8px;overflow:hidden}.track i{display:block;background:var(--accent);height:100%;border-radius:8px}
+@media(max-width:700px){#insights{grid-template-columns:1fr}}
+
+ .special{padding:12px 0;display:grid;gap:9px;min-width:0}.special textarea,.special input{width:100%}
+ .inline,#batch{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ #batch{padding:0 20px 15px;font-size:12px;color:var(--muted)}
+ .inline input,.inline span{flex:1;min-width:70px}
+ .formatted{white-space:pre-wrap;word-break:break-word;padding:8px;background:var(--bg)}
+ .special img,td img{max-width:82px;max-height:52px;vertical-align:middle;margin-right:8px}
+ a{color:var(--tone)}td input{margin-right:9px;accent-color:var(--accent)}
+ td button{font-size:12px}dialog{width:min(500px,94vw)}
+ .quick{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.quick button,aside>button{font-size:13px}
+aside>button{margin-top:0}aside>#design{margin-top:auto}aside>#theme{margin-top:0}
+.tool{width:min(1000px,97vw)}.design{display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:20px;padding:16px;background:var(--bg);border-radius:var(--r)}
+.design>div:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;max-height:53vh;overflow:auto;padding:3px}
+.design>div:last-child{padding:16px;background:var(--paper);border-radius:var(--r);max-height:53vh;overflow:auto}
+.design label{font-size:13px;margin:10px 0}.design button{margin:4px 0}.design input,.design select{width:100%}
+.tabs{margin:15px 0}.part{padding:14px;cursor:grab;overflow-wrap:anywhere}
+.part.selected,.part.over{outline:2px solid var(--accent)}.part .inline{margin-bottom:7px;color:var(--muted)}.part .inline button{padding:3px 10px}
+.wide{grid-column:1/-1}.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--accent) var(--pct),var(--bg) 0);display:grid;place-items:center}.ring b{background:var(--paper);width:62px;height:62px;display:grid;place-items:center;border-radius:50%;font-size:15px}
+.hits{max-height:45vh;overflow:auto}.hits button{display:block;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere}
+#toast{position:fixed;bottom:20px;right:20px;max-width:80vw;background:var(--ink);color:var(--paper);padding:13px 20px;border-radius:var(--r);z-index:3;pointer-events:none}
+.found{background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
+@media(max-width:850px){aside{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}aside nav{width:100%;order:3}header{height:auto;min-height:65px;flex-wrap:wrap;padding-block:10px}.design{grid-template-columns:1fr}.design>div:first-child{max-height:32vh}.design>div:last-child{max-height:unset}.part{grid-column:1/-1}.tool{padding:14px}.tool section button{font-size:12px;padding:7px}.quick button{padding:7px}.brand{font-size:16px}}
+
+.market{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-top:16px;max-height:57vh;overflow:auto;padding:2px}
+.market article{padding:18px;display:flex;flex-direction:column;gap:14px;align-items:start}.market article>div:last-child{margin-top:auto}
+.market strong{font-size:16px}.market .tag{color:var(--tone);background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
+.messages{display:grid;gap:9px;max-height:52vh;overflow:auto}.message{display:flex;gap:10px;align-items:center;padding:15px;flex-wrap:wrap}.message div{flex:1;min-width:180px;overflow-wrap:anywhere}.fresh{border-left:4px solid var(--accent)}
+aside #market{margin-top:auto}aside #design{margin-top:0}
+@media(max-width:850px){aside #market{margin-top:0}.market .tile{display:grid}}
+</style>
+<aside><b class="brand"><span class="logo"></span><span id="brand"></span></b><small>WORKSPACE</small><nav></nav><button id="market">Marketplace</button><button id="design">Dashboard builder</button><button id="forms">Form builder</button><button id="theme">Customize</button></aside>
+<div><header><span id="crumb"></span><div class="quick"><button id="global">Search all · Ctrl K</button><button id="alerts">Inbox · 0</button><button id="mode" aria-label="Toggle color mode"></button></div></header>
+<main><section><div><h1></h1><p id="subtitle"></p></div><button class="primary" id="add">New record</button></section>
+<div class="stats"></div><div id="insights"></div><article><div class="bar"><input type="search" placeholder="Search all fields" aria-label="Search records"><select id="filter" aria-label="Filter"></select><button id="columns">Columns</button><button id="export">Export</button></div>
+<div id="batch"></div><div class="scroll"><table></table></div><div class="foot"><span></span><div class="bar" style="padding:0"><button id="prev">Previous</button><button id="next">Next</button></div></div></article>
+<p id="error" role="alert"></p><p id="note"></p></main></div>
+<div id="toast" hidden role="status"></div><dialog><form></form></dialog>
+<script nonce="__NONCE__">
+const cfg=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__PANEL__'), c=>c.charCodeAt(0)))), $=s=>document.querySelector(s), live=['http:','https:'].includes(location.protocol), token=location.hash.slice(1)
+const paths={
+ users:'M15 21v-2a6 5 0 0 0-12 0v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M16 4q6 3 0 7 M18 15q4 1 3 6',
+ box:'M12 2 2 7v10l10 5 10-5V7L12 2 M2 7l10 5 10-5 M12 12v10 M7 5l10 5',
+ grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ star:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
+ sliders:'M3 7h5m4 0h9M3 17h9m4 0h5M8 4h4v6H8zM12 14h4v6h-4z',
+ moon:'M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11z',
+ sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+ add:'M12 5v14M5 12h14',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',trash:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',columns:'M3 4h18v16H3zM9 4v16M15 4v16',
+ filter:'M3 5h18l-7 8v6l-4 2v-8z',list:'M4 6h16M4 12h16M4 18h16'}
+function el(parent,tag,text=''){const x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
+function icon(parent,name){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
+ if(!Object.hasOwn(paths,name)&&!cfg.theme?.paths?.[name]){parent.prepend(document.createTextNode(name+' '));return}
+ for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linejoin':'round','stroke-linecap':'round','aria-hidden':'true'}))svg.setAttribute(k,v)
+ p.setAttribute('d',cfg.theme?.paths?.[name]||paths[name]);svg.append(p);parent.prepend(svg)
+}
+const defaults={brand:'PanelKit',mode:'light',accent:'#5146cd',radius:12,logo:'grid',density:'Comfortable',icons:{}}
+let theme={...defaults,...cfg.theme},index=0,page=0,sort=-1,dir=1,hidden=[],filtered=[],busy=false
+const role=cfg.role||'admin',model=()=>cfg.models?.[resource().name]||{},spec=f=>model().form?.[f]||{}
+const resources=cfg.resources.filter(r=>!cfg.models?.[r.name]?.roles?.length||cfg.models[r.name].roles.includes(role)),resource=()=>resources[index],search=$('input'),filter=$('#filter'),dialog=$('dialog'),form=$('form')
+const names=['Ava Stone','Noah Reed','Maya Chen','Arjun Rao','Ella Brooks','Leo Park','Sofia Vega','Jules Martin','Zara Khan','Theo Cole','Nina Patel','Alex Kim']
+const rows=resources.map(r=>live?[]:names.map((name,i)=>({id:String(i),values:r.fields.map(f=>({
+ name,email:name.toLowerCase().replace(' ','.')+'@example.com',city:['London','Austin','Taipei','Mumbai'][i%4],status:['Active','Pending','Active','Inactive','Active'][i%5],
+ amount:(i+1)*125+'',due:'2026-12-25',enabled:i%2?'true':'false',customer_id:String(i),tag_id:String(i),notes:'**Welcome** to PanelKit',file:'',photo:'',items:JSON.stringify(['Consulting','Delivery']),product:['Desk lamp','Oak shelf','Canvas tote','Studio chair'][i%4]+' '+(i+1),sku:'PK-'+(1040+i),category:['Lighting','Storage','Accessories','Furniture'][i%4]
+ }[f.toLowerCase()]??f+' '+(i+1)))})))
+function style(){
+ document.body.className=(theme.mode==='dark'?'dark ':'')+(theme.density==='Compact'?'compact':'')
+ const a=/^#[a-f0-9]{6}$/i.test(theme.accent)?theme.accent:defaults.accent
+ const [r,g,b]=a.slice(1).match(/../g).map(x=>parseInt(x,16))
+ const css=document.body.style
+ for(const prop of ['bg','paper','ink','muted','line']){const color=theme.palette?.[theme.mode]?.[prop];if(/^#[a-f0-9]{6}$/i.test(color))css.setProperty('--'+prop,color);else css.removeProperty('--'+prop)}
+ css.setProperty('--accent',a);css.setProperty('--on',r*.299+g*.587+b*.114>150?'#101320':'white')
+ css.setProperty('--tone','color-mix(in srgb,var(--accent) 52%,var(--ink))')
+ css.setProperty('--r',Math.max(0,Math.min(24,+theme.radius))+'px')
+ $('#brand').textContent=theme.brand;$('.logo').replaceChildren();icon($('.logo'),theme.logo)
+ $('#mode').replaceChildren();icon($('#mode'),theme.mode==='dark'?'sun':'moon')
+ $('nav').replaceChildren()
+ resources.forEach((r,i)=>{const btn=el($('nav'),'button',r.name);icon(btn,theme.icons?.[r.name]||'box');if(index===i)btn.className='active';btn.onclick=()=>{if(!busy){index=i;hidden=[];sort=-1;search.value='';filter.replaceChildren();load()}}})
+ document.title=resource().name+' · '+theme.brand
+}
+const button = (parent, text, fn) => {
+  const b = el(parent, "button", text);
+  b.type = "button";
+  b.onclick = fn;
+  return b;
+};
+function decode(value, fallback) {
+  try {
+    return JSON.parse(value) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function attachment(parent, value, type) {
+  const file = decode(value, null);
+  if (!file?.data) return;
+  if (type === "image" && /^(iVBOR|\/9j)/.test(file.data)) {
+    const img = el(parent, "img");
+    img.src =
+      "data:image/" +
+      (file.data.startsWith("/") ? "jpeg" : "png") +
+      ";base64," +
+      file.data;
+    img.alt = file.name;
+  }
+  const a = el(parent, "a", file.name);
+  a.download = file.name;
+  a.href = "data:application/octet-stream;base64," + file.data;
+}
+function special(f, type, value) {
+  const wrap = el(form, "div");
+  wrap.className = "special";
+  el(wrap, "strong", f);
+  const x = el(wrap, "input");
+  x.type = "hidden";
+  x.value = value;
+  if (type === "repeater") {
+    const lines = el(wrap, "div");
+    function sync() {
+      x.value = JSON.stringify(
+        [...lines.querySelectorAll("input")]
+          .map((v) => v.value.trim())
+          .filter(Boolean),
+      );
+    }
+    function add(v) {
+      const line = el(lines, "div");
+      line.className = "inline";
+      const item = el(line, "input");
+      item.value = v;
+      item.placeholder = "List item";
+      item.oninput = sync;
+      button(line, "Remove", () => {
+        line.remove();
+        sync();
+      });
+    }
+    const items = decode(value, []);
+    if (Array.isArray(items)) items.forEach(add);
+    button(wrap, "+ Add item", () => add(""));
+    sync();
+  } else {
+    const file = el(wrap, "input");
+    file.type = "file";
+    file.accept =
+      type === "image"
+        ? "image/png,image/jpeg"
+        : "image/png,image/jpeg,text/plain,application/pdf";
+    const area = el(wrap, "div");
+    attachment(area, value, type);
+    file.onchange = async () => {
+      const item = file.files[0];
+      if (!item) return;
+      if (item.size > 245760 || !item.size) {
+        file.setCustomValidity("Choose a non-empty file up to 240 KiB");
+        file.reportValidity();
+        return;
+      }
+      file.setCustomValidity("");
+      const reader = new FileReader();
+      $("dialog .primary").disabled = true;
+      reader.onloadend = () => {
+        $("dialog .primary").disabled = false;
+      };
+      reader.onload = () => {
+        x.value = JSON.stringify({
+          name: item.name,
+          data: reader.result.split(",")[1],
+        });
+        area.replaceChildren();
+        attachment(area, x.value, type);
+      };
+      reader.readAsDataURL(item);
+    };
+    button(wrap, "Clear", () => {
+      x.value = "";
+      file.value = "";
+      file.setCustomValidity("");
+      area.replaceChildren();
+    });
+  }
+  return x;
+}
+function rich(f, value) {
+  const wrap = el(form, "div");
+  wrap.className = "special";
+  el(wrap, "strong", f);
+  const buttons = el(wrap, "div");
+  buttons.className = "inline";
+  const x = el(wrap, "textarea");
+  x.value = value;
+  x.rows = 5;
+  const preview = el(wrap, "div");
+  preview.className = "formatted";
+  for (const [name, mark] of [
+    ["Bold", "**"],
+    ["Italic", "_"],
+    ["Code", "`"],
+  ])
+    button(buttons, name, () => {
+      const from = x.selectionStart,
+        to = x.selectionEnd;
+      x.setRangeText(
+        mark + (x.value.slice(from, to) || name) + mark,
+        from,
+        to,
+        "end",
+      );
+      x.focus();
+      x.oninput();
+    });
+  x.oninput = () => {
+    preview.replaceChildren();
+    for (const chunk of x.value.split(/(\*\*[^*]+\*\*|_[^_]+_|`[^`]+`)/g)) {
+      const k = chunk.startsWith("**") ? 2 : 1;
+      if (
+        chunk.length > 2 * k &&
+        chunk.endsWith(chunk.slice(0, k)) &&
+        ["**", "_", "`"].includes(chunk.slice(0, k))
+      )
+        el(
+          preview,
+          k === 2 ? "strong" : chunk[0] === "_" ? "em" : "code",
+          chunk.slice(k, -k),
+        );
+      else preview.append(chunk);
+    }
+  };
+  x.oninput();
+  return x;
+}
+function wizard(inputs, submit) {
+  const steps = [
+    ...new Set(
+      arranged(model(), resource().fields).map(
+        (f) => spec(f).step || "Details",
+      ),
+    ),
+  ];
+  const groups = inputs.map((x) => x.closest(".special,label"));
+  let pos = 0;
+  const title = el(form, "p");
+  for (const f of arranged(model(), resource().fields))
+    form.append(groups[resource().fields.indexOf(f)]);
+  form.insertBefore(title, form.children[1]);
+  function valid() {
+    for (let i = 0; i < inputs.length; i++) {
+      if (groups[i].hidden) continue;
+      const x = inputs[i];
+      for (const control of groups[i].querySelectorAll("input,textarea,select"))
+        if (!control.reportValidity()) return false;
+      if (x.required && (!x.value.trim() || x.value === "[]")) {
+        title.textContent = "Required · " + resource().fields[i];
+        return false;
+      }
+    }
+    return true;
+  }
+  show("Save", () => {
+    if (!valid()) return;
+    if (pos < steps.length - 1) {
+      pos++;
+      draw();
+    } else submit();
+  });
+  form.noValidate = true;
+  const back = button($("form section"), "Back", () => {
+    pos--;
+    draw();
+  });
+  $("form section").insertBefore(back, $("form .primary"));
+  function draw() {
+    title.textContent =
+      steps.length > 1
+        ? pos + 1 + " / " + steps.length + " · " + steps[pos]
+        : "";
+    back.hidden = !pos;
+    groups.forEach(
+      (g, i) =>
+        (g.hidden =
+          (spec(resource().fields[i]).step || "Details") !== steps[pos]),
+    );
+    $("form .primary").textContent = pos === steps.length - 1 ? "Save" : "Next";
+    dialog.scrollTop = 0;
+  }
+  draw();
+}
+let serverPage = 0,
+  hasMore = false,
+  full = false,
+  selected = new Set();
+function writable(r) {
+  const m = cfg.models?.[r.name] || {};
+  return (
+    role !== "viewer" && (!m.key || (m.writable && cfg.database !== "mongodb"))
+  );
+}
+async function mutate(i, method, record) {
+  if (live) return api(method, record, resources[i].name);
+  if (method === "POST")
+    rows[i].unshift({ ...record, id: crypto.randomUUID() });
+  if (method === "DELETE") rows[i] = rows[i].filter((r) => r.id !== record.id);
+  if (method === "PUT")
+    rows[i] = rows[i].map((r) => (r.id === record.id ? record : r));
+}
+async function batch(items, action) {
+  if (
+    busy ||
+    !items.length ||
+    !confirm((action?.label || "Delete") + " · " + items.length + " record(s)?")
+  )
+    return;
+  busy = true;
+  let done = 0,
+    reason = "";
+  try {
+    for (const item of items) {
+      if (action?.callback) {
+        if (!live || !cfg.native) throw Error("Requires a native host");
+        await api(
+          "POST",
+          { id: item.id },
+          resource().name + "/actions/" + action.callback,
+        );
+      } else if (action) {
+        const i = resource().fields.indexOf(action.field);
+        if (i < 0) throw Error("Unknown action field");
+        const values = [...item.values];
+        values[i] = String(action.value);
+        await mutate(index, "PUT", { ...item, values });
+      } else await mutate(index, "DELETE", { id: item.id });
+      done++;
+    }
+  } catch (e) {
+    reason = e.message;
+  }
+  await load();
+  notice(done + " of " + items.length + " updated");
+  $("#error").textContent =
+    done + " of " + items.length + " updated. " + reason;
+}
+const incoming = () =>
+  resources.flatMap((r, j) =>
+    r.fields.flatMap((f, k) =>
+      cfg.models?.[r.name]?.form?.[f]?.reference === resource().name
+        ? [{ r, j, k }]
+        : [],
+    ),
+  );
+async function relationships(parent) {
+  if (busy) return;
+  busy = true;
+  start("Related · " + parent.values[0]);
+  try {
+    for (const { r, j, k } of incoming()) {
+      const fields = cfg.models[r.name].form;
+      const all = live ? await api("GET", undefined, r.name) : rows[j];
+      const linked = all.filter((row) => row.values[k] === parent.id);
+      const other = 1 - k;
+      const target =
+        r.fields.length === 2 ? fields[r.fields[other]]?.reference : null;
+      const ti = resources.findIndex((res) => res.name === target);
+      const options =
+        ti < 0 ? [] : live ? await api("GET", undefined, target) : rows[ti];
+      const box = el(form, "div");
+      box.className = "special";
+      el(box, "strong", r.name + " · " + linked.length);
+      const apply = async (method, rec) => {
+        if (busy) return;
+        busy = true;
+        try {
+          await mutate(j, method, rec);
+          dialog.close();
+          busy = false;
+          await relationships(parent);
+        } catch (e) {
+          $("form p").textContent = e.message;
+        } finally {
+          busy = false;
+        }
+      };
+      for (const item of linked) {
+        const line = el(box, "div");
+        line.className = "inline";
+        el(
+          line,
+          "span",
+          options.find((o) => o.id === item.values[other])?.values[0] ||
+            item.values
+              .filter((_, i) => i !== k)
+              .join(" · ")
+              .slice(0, 60),
+        );
+        if (!writable(r)) continue;
+        if (target && role === "admin")
+          button(line, "Detach", () => apply("DELETE", { id: item.id }));
+        if (!target) button(line, "Edit", () => openChild(j, item));
+      }
+      if (writable(r)) {
+        if (target && ti >= 0) {
+          const list = el(box, "select");
+          for (const opt of options)
+            if (!linked.some((x) => x.values[other] === opt.id))
+              list.add(new Option(opt.values[0], opt.id));
+          if (list.length)
+            button(box, "Attach", () => {
+              const values = [];
+              values[k] = parent.id;
+              values[other] = list.value;
+              apply("POST", { values });
+            });
+        } else if (!target)
+          button(box, "+ New " + r.name, () =>
+            openChild(j, null, { [r.fields[k]]: parent.id }),
+          );
+      }
+    }
+    show("Done", () => dialog.close());
+  } catch (e) {
+    $("#error").textContent = e.message;
+  } finally {
+    busy = false;
+  }
+}
+async function openChild(j, rec, defaults = {}) {
+  dialog.close();
+  index = j;
+  hidden = [];
+  sort = -1;
+  search.value = "";
+  filter.replaceChildren();
+  await load();
+  await edit(rec, defaults);
+}
+function toolsForRows(editable) {
+  const controls = $("#batch");
+  controls.replaceChildren();
+  if (live) {
+    button(
+      controls,
+      full ? "Use server pages" : "Load all for search & export",
+      () => {
+        if (!busy) {
+          full = !full;
+          search.value = "";
+          filter.replaceChildren();
+          load();
+        }
+      },
+    );
+    el(
+      controls,
+      "span",
+      full ? "All records" : "Search, totals and export cover this page",
+    );
+  }
+  if (!editable) return;
+  const items = () => filtered.filter((r) => selected.has(r.id));
+  button(controls, "Select matching", () => {
+    selected = new Set(filtered.map((r) => r.id));
+    render();
+  });
+  button(controls, "Clear · " + items().length, () => {
+    selected.clear();
+    render();
+  });
+  for (const a of model().actions || [])
+    button(controls, a.label, () => batch(items(), a));
+  if (role === "admin")
+    button(controls, "Delete selected", () => batch(items()));
+}
+function customWidgets(widgets, fields) {
+  for (const w of model().widgets || []) {
+    const card = el(widgets, "article");
+    if (w.wide) card.className = "wide";
+    paint(card, w, filtered, fields);
+  }
+}
+if (cfg.multi && live) {
+  const exit = el($("header"), "form");
+  exit.method = "post";
+  exit.action = "/logout";
+  el(exit, "button", "Sign out");
+}
+
+// Designer uses field names for layout. Transport values always follow resource.fields.
+function openTool(title) {
+  start(title);
+  dialog.classList.add("tool");
+  dialog.onclose = () => {
+    dialog.classList.remove("tool");
+    dialog.onclose = null;
+  };
+}
+function portable() {
+  const data = structuredClone({ ...cfg, theme });
+  delete data.csrf;
+  delete data.account;
+  delete data.native;
+  for (const m of Object.values(data.models || {}))
+    if (m.actions) m.actions = m.actions.filter((a) => !a.callback);
+  return JSON.stringify(data, null, 2);
+}
+function searchable(row, r) {
+  return row.values
+    .filter(
+      (_, i) =>
+        !["image", "file"].includes(
+          cfg.models?.[r.name]?.form?.[r.fields[i]]?.type,
+        ),
+    )
+    .join(" ")
+    .toLowerCase();
+}
+async function findAll() {
+  if (busy || dialog.open) return;
+  start("Search workspace");
+  const query = input("Search across resources", "", "search"),
+    results = el(form, "div");
+  results.className = "hits";
+  let data = null,
+    loading = false;
+  const update = () => {
+    results.replaceChildren();
+    if (!data) return;
+    const q = query.value.toLowerCase().trim();
+    if (!q) return;
+    let hits = 0;
+    for (const [i, list] of data.entries()) {
+      if (!list) {
+        el(results, "p", resources[i].name + " unavailable");
+        continue;
+      }
+      for (const row of list) {
+        if (!searchable(row, resources[i]).includes(q)) continue;
+        if (hits++ >= 50) continue;
+        button(
+          results,
+          resources[i].name + "  /  " + row.values[0].slice(0, 72),
+          async () => {
+            dialog.close();
+            index = i;
+            hidden = [];
+            filter.replaceChildren();
+            sort = -1;
+            search.value = q;
+            full = true;
+            await load();
+            const pos = filtered.findIndex((x) => x.id === row.id);
+            if (pos >= 0) {
+              page = Math.floor(pos / 7);
+              render();
+              $("table").rows[(pos % 7) + 1]?.classList.add("found");
+            }
+          },
+        );
+      }
+    }
+    el(
+      results,
+      "p",
+      hits > 50 ? "Showing first 50 of " + hits : hits + " matches",
+    );
+  };
+  query.oninput = async () => {
+    if (loading) return;
+    if (!data && query.value.trim()) {
+      loading = true;
+      results.textContent = "Searching…";
+      const lists = await Promise.all(
+        resources.map(async (r, i) => {
+          try {
+            return live ? await api("GET", undefined, r.name) : rows[i];
+          } catch {
+            return null;
+          }
+        }),
+      );
+      data = lists;
+      loading = false;
+    }
+    update();
+  };
+  show("Close", () => dialog.close());
+  query.focus();
+}
+$("#global").onclick = findAll;
+document.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    findAll();
+  }
+});
+const catalog = [
+  {
+    name: "Category breakdown",
+    op: "bars",
+    info: "Compare the most frequent values.",
+  },
+  {
+    name: "Share by group",
+    op: "ring",
+    info: "Highlight the largest category.",
+  },
+  { name: "Average", op: "avg", info: "Average numeric values." },
+  { name: "Total", op: "sum", info: "Sum a numeric field." },
+  { name: "Unique values", op: "distinct", info: "Count distinct entries." },
+  { name: "Records", op: "count", info: "Count matching rows." },
+];
+function paint(card, w, data, fields) {
+  el(card, "h3", w.label || w.op);
+  const vals = data
+    .map((r) => r.values[fields.indexOf(w.field)])
+    .filter((v) => v !== undefined && v !== "");
+  const sum = vals.reduce((n, v) => n + (Number(v) || 0), 0);
+  if (w.op === "bars" || w.op === "ring") {
+    const counts = new Map();
+    for (const v of vals) counts.set(v, (counts.get(v) || 0) + 1);
+    const sorted = [...counts].sort((a, b) => b[1] - a[1]);
+    if (!sorted.length) {
+      el(card, "p", "No values");
+      return;
+    }
+    if (w.op === "bars") {
+      for (const [label, n] of sorted.slice(0, 4)) {
+        const line = el(card, "div");
+        line.className = "metric";
+        el(line, "span", label);
+        const track = el(line, "div");
+        track.className = "track";
+        el(track, "i").style.width = (100 * n) / vals.length + "%";
+        el(line, "b", n);
+      }
+    } else {
+      const [label, n] = sorted[0],
+        percent = Math.round((100 * n) / vals.length);
+      const line = el(card, "div");
+      line.className = "inline";
+      const ring = el(line, "div");
+      ring.className = "ring";
+      ring.style.setProperty("--pct", percent + "%");
+      el(ring, "b", percent + "%");
+      const desc = el(line, "div");
+      el(desc, "strong", label);
+      el(desc, "p", n + " of " + vals.length);
+    }
+  } else {
+    const result = {
+      count: data.length,
+      distinct: new Set(vals).size,
+      sum,
+      avg: sum / (vals.length || 1),
+    }[w.op];
+    el(
+      card,
+      "h2",
+      Number(result || 0).toLocaleString(undefined, {
+        maximumFractionDigits: 2,
+      }),
+    );
+    el(card, "p", w.op + " · " + w.field);
+  }
+}
+function arranged(m, fields) {
+  return [
+    ...new Set([
+      ...(m.order || []).filter((f) => fields.includes(f)),
+      ...fields,
+    ]),
+  ];
+}
+function designer(tab) {
+  if (busy || role !== "admin") return;
+  const r = resource(),
+    m = structuredClone(model()),
+    fields = [...r.fields],
+    original = [...fields];
+  m.form ??= {};
+  m.order = arranged(m, fields);
+  const group = fields.find((f) => /status|category/i.test(f)) || fields[0];
+  m.widgets ??= [];
+  if (!m.designed)
+    m.widgets = [
+      { label: "By " + group, op: "bars", field: group },
+      { label: "Records", op: "count", field: fields[0] },
+      ...m.widgets,
+    ];
+  let active = 0,
+    drag = null;
+  openTool("Design · " + r.name);
+  const tabs = el(form, "div");
+  tabs.className = "inline tabs";
+  const canvas = el(form, "div");
+  canvas.className = "design";
+  const left = el(canvas, "div"),
+    right = el(canvas, "div");
+  const feedback = el(form, "p");
+  const inputs = (parent, label, value, options, change) => {
+    const labelEl = el(parent, "label", label);
+    const x = el(labelEl, options ? "select" : "input");
+    if (options)
+      for (const option of options) x.add(new Option(option, option));
+    x.value = value;
+    x.oninput = () => change(x.value);
+    return x;
+  };
+  function move(from, to) {
+    const list = tab === "Form" ? m.order : m.widgets;
+    if (from < 0 || from >= list.length || to < 0 || to >= list.length) return;
+    list.splice(to, 0, list.splice(from, 1)[0]);
+    active = to;
+    draw();
+  }
+  function block(i) {
+    const node = el(left, "article");
+    node.draggable = true;
+    node.className = "part" + (i === active ? " selected" : "");
+    node.ondragstart = (e) => {
+      drag = i;
+      e.dataTransfer.setData("text/plain", String(i));
+    };
+    node.ondragover = (e) => {
+      e.preventDefault();
+      node.classList.add("over");
+    };
+    node.ondragleave = () => node.classList.remove("over");
+    node.ondrop = (e) => {
+      e.preventDefault();
+      if (drag !== null) move(drag, i);
+      drag = null;
+    };
+    node.ondragend = () => (drag = null);
+    node.onclick = () => {
+      active = i;
+      draw();
+    };
+    const top = el(node, "div");
+    top.className = "inline";
+    el(top, "span", "⠿  " + String(i + 1).padStart(2, "0"));
+    for (const [text, dir] of [
+      ["↑", -1],
+      ["↓", 1],
+    ])
+      button(top, text, (e) => {
+        e.stopPropagation();
+        move(i, i + dir);
+      }).title = "Move " + (dir < 0 ? "up" : "down");
+    return node;
+  }
+  function draw() {
+    left.replaceChildren();
+    right.replaceChildren();
+    tabs.replaceChildren();
+    for (const name of ["Dashboard", "Form", "Catalog"]) {
+      const b = button(tabs, name, () => {
+        active = 0;
+        tab = name;
+        draw();
+      });
+      if (name === tab) b.className = "active";
+    }
+    feedback.textContent =
+      "Drag cards or use the arrows. Apply changes for this session or download your configuration.";
+    if (tab === "Catalog") {
+      el(right, "h3", "Built-in widgets");
+      el(
+        right,
+        "p",
+        "Add a widget to this dashboard. You can change its source field and title in the inspector.",
+      );
+      const installed = extensions(right, m, draw, feedback);
+      for (const plugin of [...catalog, ...installed]) {
+        const card = el(left, "article");
+        card.className = "part";
+        el(card, "h3", plugin.name);
+        el(card, "p", plugin.info);
+        button(card, "+ Add widget", () => {
+          const number = fields.find((f) => m.form[f]?.type === "number");
+          const field = ["sum", "avg"].includes(plugin.op)
+            ? number || fields[0]
+            : group;
+          m.widgets.push({ op: plugin.op, label: plugin.name, field });
+          tab = "Dashboard";
+          active = m.widgets.length - 1;
+          draw();
+        });
+      }
+      return;
+    }
+    if (tab === "Dashboard") {
+      m.widgets.forEach((w, i) => {
+        const node = block(i);
+        if (w.wide) node.classList.add("wide");
+        paint(node, w, filtered, fields);
+      });
+      const w = m.widgets[active];
+      if (w) {
+        el(right, "h3", "Widget settings");
+        const repaint = () => {
+          const node = left.children[active];
+          while (node.children.length > 1) node.lastChild.remove();
+          paint(node, w, filtered, fields);
+        };
+        inputs(right, "Title", w.label, null, (v) => {
+          w.label = v;
+          repaint();
+        });
+        inputs(
+          right,
+          "Calculation",
+          w.op,
+          catalog.map((p) => p.op),
+          (v) => {
+            w.op = v;
+            repaint();
+          },
+        );
+        inputs(
+          right,
+          "Source",
+          w.field,
+          fields.filter((f) => !["file", "image"].includes(m.form[f]?.type)),
+          (v) => {
+            w.field = v;
+            repaint();
+          },
+        );
+        inputs(
+          right,
+          "Width",
+          w.wide ? "Full" : "Half",
+          ["Half", "Full"],
+          (v) => {
+            w.wide = v === "Full";
+            draw();
+          },
+        );
+        button(right, "Remove widget", () => {
+          m.widgets.splice(active, 1);
+          active = 0;
+          draw();
+        });
+      }
+      button(right, "+ Browse catalog", () => {
+        tab = "Catalog";
+        draw();
+      }).className = "primary";
+    } else {
+      m.order.forEach((f, i) => {
+        const node = block(i),
+          def = m.form[f] || {};
+        node.classList.add("wide");
+        el(node, "strong", (def.label || f) + (def.optional ? "" : " *"));
+        el(
+          node,
+          "p",
+          (def.reference ? "Link to " + def.reference : def.type || "text") +
+            " · " +
+            (def.step || "Details"),
+        );
+      });
+      const f = m.order[active];
+      m.form[f] ??= { type: "text" };
+      const def = m.form[f];
+      el(right, "h3", "Field · " + f);
+      inputs(right, "Label", def.label || f, null, (v) => {
+        def.label = v;
+        left.children[active].querySelector("strong").textContent =
+          (v || f) + (def.optional ? "" : " *");
+      });
+      inputs(right, "Step", def.step || "Details", null, (v) => {
+        def.step = v;
+        left.children[active].querySelector("p").textContent =
+          (def.type || "text") + " · " + (v || "Details");
+      });
+      if (!def.reference) {
+        inputs(
+          right,
+          "Control",
+          def.type || "text",
+          [
+            "text",
+            "number",
+            "email",
+            "date",
+            "textarea",
+            "richtext",
+            "select",
+            "toggle",
+            "file",
+            "image",
+            "repeater",
+          ],
+          (v) => {
+            def.type = v;
+            if (v !== "select") delete def.options;
+            draw();
+          },
+        );
+        if (def.type === "select")
+          inputs(
+            right,
+            "Options, comma separated",
+            (def.options || []).join(", "),
+            null,
+            (v) =>
+              (def.options = v
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)),
+          );
+      }
+      inputs(
+        right,
+        "Validation",
+        def.optional ? "Optional" : "Required",
+        ["Required", "Optional"],
+        (v) => {
+          def.optional = v === "Optional";
+          draw();
+        },
+      );
+      if (!live && !m.key) {
+        const add = inputs(right, "New field name", "", null, () => {});
+        button(right, "+ Add field", () => {
+          const key = add.value.trim();
+          if (
+            !/^[A-Za-z][A-Za-z0-9_]{0,47}$/.test(key) ||
+            key in Object.prototype ||
+            ["id", ...fields].some((f) => f.toLowerCase() === key.toLowerCase())
+          ) {
+            feedback.textContent =
+              "Enter a unique field name using letters, numbers or underscores.";
+            return;
+          }
+          fields.push(key);
+          m.order.push(key);
+          m.form[key] = { type: "text", optional: true };
+          active = m.order.length - 1;
+          draw();
+        });
+        if (!original.includes(f))
+          button(right, "Remove new field", () => {
+            fields.splice(fields.indexOf(f), 1);
+            delete m.form[f];
+            m.order.splice(active, 1);
+            active = 0;
+            draw();
+          });
+      }
+    }
+  }
+  draw();
+  function apply(exporting) {
+    if (
+      fields.some(
+        (f) =>
+          m.form[f]?.type === "select" &&
+          !m.form[f]?.reference &&
+          !m.form[f]?.options?.length,
+      ) ||
+      m.widgets.some((w) => !fields.includes(w.field))
+    ) {
+      feedback.textContent = "Check select options and widget sources.";
+      return;
+    }
+    cfg.models ??= {};
+    cfg.models[r.name] = m;
+    m.designed = true;
+    r.fields = fields;
+    if (!live)
+      for (const record of rows[index])
+        while (record.values.length < fields.length) record.values.push("");
+    dialog.close();
+    render();
+    if (exporting) download("panelkit.json", portable());
+    notice(
+      exporting ? "Configuration exported" : "Design applied for this session",
+    );
+  }
+  show("Apply", () => apply(false));
+  const bar = $("dialog section");
+  bar.insertBefore(
+    button(bar, "Download config", () => apply(true)),
+    bar.lastElementChild.previousElementSibling,
+  );
+}
+$("#design").onclick = () => designer("Dashboard");
+$("#forms").onclick = () => designer("Form");
+$("#design").hidden = $("#forms").hidden = role !== "admin";
+function extensions(parent, m, refresh, feedback) {
+  const packs = (m.packs ??= []);
+  const label = el(parent, "label", "Import widget pack");
+  const input = el(label, "input");
+  input.type = "file";
+  input.accept = ".json";
+  input.onchange = async () => {
+    try {
+      const file = input.files[0];
+      if (!file || file.size > 32768) throw Error();
+      const { name, version, widgets } = JSON.parse(await file.text());
+      if (
+        typeof name !== "string" ||
+        !name.trim() ||
+        name.length > 48 ||
+        typeof version !== "string" ||
+        !/^\d+\.\d+\.\d+$/.test(version) ||
+        packs.some((pack) => pack.name === name) ||
+        !Array.isArray(widgets) ||
+        !widgets.length ||
+        widgets.length > 20
+      )
+        throw Error();
+      const safe = widgets.map((w) => {
+        if (
+          !catalog.some((v) => v.op === w.op) ||
+          typeof w.name !== "string" ||
+          !w.name.trim() ||
+          w.name.length > 55
+        )
+          throw Error();
+        return { name: w.name, op: w.op, info: name + " · " + version };
+      });
+      packs.push({ name, version, widgets: safe });
+      refresh();
+    } catch {
+      feedback.textContent = "Choose a valid widget pack with a unique name.";
+    }
+  };
+  for (const pack of packs) {
+    el(parent, "p", pack.name + " · " + pack.version);
+    button(parent, "Uninstall", () => {
+      packs.splice(packs.indexOf(pack), 1);
+      refresh();
+    });
+  }
+  return [
+    ...Object.values(profile.installed).flatMap((pack) =>
+      pack.widgets.map((w) => ({
+        ...w,
+        info: pack.name + " · " + pack.version,
+      })),
+    ),
+    ...packs.flatMap((pack) => pack.widgets),
+  ];
+}
+
+const builtins = [
+  {
+    "id": "pulse",
+    "name": "Status pulse",
+    "category": "Operations",
+    "info": "Compare workload and spot the largest status group.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "By status",
+        "op": "bars"
+      },
+      {
+        "name": "Largest share",
+        "op": "ring"
+      }
+    ]
+  },
+  {
+    "id": "ledger",
+    "name": "Revenue desk",
+    "category": "Finance",
+    "info": "View totals and average amounts side by side.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Gross amount",
+        "op": "sum"
+      },
+      {
+        "name": "Average ticket",
+        "op": "avg"
+      }
+    ]
+  },
+  {
+    "id": "reach",
+    "name": "Audience reach",
+    "category": "Customers",
+    "info": "Compare audience size and distinct customer segments.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Audience",
+        "op": "count"
+      },
+      {
+        "name": "Segments",
+        "op": "distinct"
+      }
+    ]
+  },
+  {
+    "id": "inventory",
+    "name": "Stock room",
+    "category": "Operations",
+    "info": "Track inventory volume and its distribution.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Units",
+        "op": "sum"
+      },
+      {
+        "name": "Item mix",
+        "op": "bars"
+      }
+    ]
+  },
+  {
+    "id": "quality",
+    "name": "Data profile",
+    "category": "Analytics",
+    "info": "Explore unique values and data distribution.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Cardinality",
+        "op": "distinct"
+      },
+      {
+        "name": "Distribution",
+        "op": "bars"
+      }
+    ]
+  },
+  {
+    "id": "portfolio",
+    "name": "Portfolio view",
+    "category": "Finance",
+    "info": "See the size, value and concentration of a portfolio.",
+    "version": "1.0.0",
+    "publisher": "PanelKit",
+    "widgets": [
+      {
+        "name": "Entries",
+        "op": "count"
+      },
+      {
+        "name": "Value",
+        "op": "sum"
+      },
+      {
+        "name": "Concentration",
+        "op": "ring"
+      }
+    ]
+  }
+]
+;
+const hosted = live && !cfg.native;
+const storageID =
+  "panelkit.v7:" +
+  location.pathname +
+  ":" +
+  (cfg.account || "preview") +
+  ":" +
+  role;
+function emptyProfile() {
+  return { events: [], installed: {} };
+}
+let profile = emptyProfile(),
+  queue = Promise.resolve(),
+  remotePacks = [],
+  inboxRefresh;
+function toast(message) {
+  const box = $("#toast");
+  box.hidden = false;
+  box.textContent = message;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (box.hidden = true), 3500);
+}
+async function profileFetch(path, cmd) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  const response = await fetch("/_panel/" + path, {
+    method: cmd ? "POST" : "GET",
+    headers,
+    body: cmd ? JSON.stringify(cmd) : undefined,
+    credentials: "same-origin",
+    redirect: "error",
+    cache: "no-store",
+  });
+  if (!response.ok) throw Error("Service unavailable");
+  return response.status === 204 ? null : response.json();
+}
+function syncProfile(cmd) {
+  queue = queue
+    .then(async () => {
+      if (hosted) profile = await profileFetch("profile", cmd);
+      else {
+        try {
+          profile = JSON.parse(localStorage.getItem(storageID)) || profile;
+        } catch {}
+        if (cmd) {
+          if (cmd.op === "install" || cmd.op === "uninstall") {
+            const pack = cmd.pack;
+            if (pack) profile.installed[pack.id] = pack;
+            else delete profile.installed[cmd.id];
+            cmd = {
+              op: "notify",
+              message: pack
+                ? "Installed " + pack.name + " " + pack.version
+                : "Removed " + cmd.id,
+            };
+          }
+          if (cmd.op === "notify") {
+            profile.events.unshift({
+              id: crypto.randomUUID(),
+              message: cmd.message,
+              read: false,
+              at: new Date().toISOString(),
+            });
+            profile.events.splice(200);
+          }
+          if (cmd.op === "read")
+            for (const entry of profile.events)
+              if (cmd.id === "*" || cmd.id === entry.id) entry.read = true;
+          if (cmd.op === "delete")
+            profile.events = profile.events.filter(
+              (entry) => cmd.id !== "*" && entry.id !== cmd.id,
+            );
+          localStorage.setItem(storageID, JSON.stringify(profile));
+        }
+      }
+      profile.installed ??= {};
+      $("#alerts").textContent =
+        "Inbox · " + profile.events.filter((e) => !e.read).length;
+      inboxRefresh?.();
+      return true;
+    })
+    .catch(() => {
+      toast("Unable to sync activity. Check storage or sign in again.");
+      return false;
+    });
+  return queue;
+}
+function notice(message) {
+  toast(message);
+  return syncProfile({ op: "notify", message });
+}
+function inbox() {
+  if (dialog.open) return;
+  openTool("Notifications");
+  let unread = false;
+  const toolbar = el(form, "div");
+  toolbar.className = "inline tabs";
+  const filterBtn = button(toolbar, "Unread", () => {
+    unread = !unread;
+    filterBtn.classList.toggle("active", unread);
+    inboxRefresh();
+  });
+  button(toolbar, "Mark all read", () => syncProfile({ op: "read", id: "*" }));
+  button(toolbar, "Clear all", () => {
+    if (confirm("Delete your notifications?"))
+      syncProfile({ op: "delete", id: "*" });
+  });
+  const list = el(form, "div");
+  list.className = "messages";
+  inboxRefresh = () => {
+    list.replaceChildren();
+    for (const entry of profile.events.filter((e) => !unread || !e.read)) {
+      const row = el(list, "article");
+      row.className = "message" + (entry.read ? "" : " fresh");
+      const copy = el(row, "div");
+      el(copy, "strong", entry.message);
+      el(copy, "p", new Date(entry.at).toLocaleString());
+      if (!entry.read)
+        button(row, "Mark read", () =>
+          syncProfile({ op: "read", id: entry.id }),
+        );
+      button(row, "Delete", () => syncProfile({ op: "delete", id: entry.id }));
+    }
+    if (!list.children.length)
+      el(list, "p", unread ? "You’re all caught up." : "No notifications yet.");
+  };
+  dialog.addEventListener("close", () => (inboxRefresh = null), { once: true });
+  inboxRefresh();
+  show("Done", () => dialog.close());
+}
+function versionNumber(v) {
+  const [a, b, c] = v.split(".").map(Number);
+  return a * 1e8 + b * 1e4 + c;
+}
+function validPack(p) {
+  return (
+    p &&
+    typeof p.id === "string" &&
+    /^[a-z][a-z0-9_]{0,47}$/.test(p.id) &&
+    !Object.hasOwn(Object.prototype, p.id) &&
+    [p.name, p.publisher, p.category, p.info].every(
+      (s) => typeof s === "string" && s.length > 0 && s.length <= 160,
+    ) &&
+    typeof p.version === "string" &&
+    /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(p.version) &&
+    Array.isArray(p.widgets) &&
+    p.widgets.length > 0 &&
+    p.widgets.length <= 20 &&
+    p.widgets.every(
+      (w) =>
+        typeof w.name === "string" &&
+        w.name.length <= 55 &&
+        catalog.some((c) => c.op === w.op),
+    )
+  );
+}
+async function marketplace() {
+  if (role !== "admin" || dialog.open || busy) return;
+  openTool("Plugin marketplace");
+  const tools = el(form, "div");
+  tools.className = "inline tabs";
+  const query = el(tools, "input");
+  query.placeholder = "Search plugins and publishers";
+  query.type = "search";
+  const category = el(tools, "select");
+  category.add(new Option("All categories", ""));
+  let mine = false;
+  const installed = button(tools, "Installed", () => {
+    mine = !mine;
+    installed.classList.toggle("active", mine);
+    draw();
+  });
+  const status = el(
+    form,
+    "p",
+    hosted ? "Checking signed registry…" : "Bundled catalog",
+  );
+  const grid = el(form, "div");
+  grid.className = "market";
+  function draw() {
+    grid.replaceChildren();
+    const all = new Map();
+    for (const p of [...builtins, ...remotePacks])
+      if (
+        validPack(p) &&
+        (!all.has(p.id) ||
+          versionNumber(p.version) >= versionNumber(all.get(p.id).version))
+      )
+        all.set(p.id, p);
+    for (const p of Object.values(profile.installed))
+      if (!all.has(p.id))
+        all.set(p.id, {
+          ...p,
+          category: "Archived",
+          publisher: "Installed",
+          info: "No longer listed",
+        });
+    for (const p of all.values()) {
+      if (![...category.options].some((o) => o.value === p.category))
+        category.add(new Option(p.category, p.category));
+      const prev = profile.installed[p.id],
+        newer = prev && versionNumber(prev.version) < versionNumber(p.version);
+      if (
+        (mine && !prev) ||
+        (category.value && category.value !== p.category) ||
+        ![
+          p.name,
+          p.info,
+          p.category,
+          p.publisher,
+          ...p.widgets.map((w) => w.name),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.value.trim().toLowerCase())
+      )
+        continue;
+      const card = el(grid, "article"),
+        top = el(card, "div");
+      top.className = "inline";
+      const tile = el(top, "span");
+      tile.className = "tile";
+      icon(
+        tile,
+        { Finance: "star", Operations: "box", Customers: "users" }[
+          p.category
+        ] || "grid",
+      );
+      const meta = el(top, "div");
+      el(meta, "strong", p.name);
+      el(meta, "p", p.publisher + " · v" + p.version);
+      el(card, "p", p.info);
+      const tags = el(card, "div");
+      tags.className = "inline";
+      for (const w of p.widgets) el(tags, "span", w.name).className = "tag";
+      const bar = el(card, "div");
+      bar.className = "inline";
+      if (!prev || newer)
+        button(bar, newer ? "Update" : "Install", async (e) => {
+          e.target.disabled = true;
+          const pack = {
+            id: p.id,
+            name: p.name,
+            version: p.version,
+            widgets: p.widgets.map(({ op, name }) => ({ op, name })),
+          };
+          if (await syncProfile({ op: "install", pack }))
+            toast(p.name + " ready in Dashboard builder → Catalog");
+          draw();
+        }).className = "primary";
+      if (prev) {
+        button(bar, "Uninstall", async () => {
+          await syncProfile({ op: "uninstall", id: p.id });
+          draw();
+        });
+        button(bar, "Use widgets", () => {
+          dialog.close();
+          dialog.addEventListener("close", () => designer("Catalog"), {
+            once: true,
+          });
+        });
+      }
+    }
+    if (!grid.children.length) el(grid, "p", "No matching plugins.");
+  }
+  category.onchange = query.oninput = draw;
+  draw();
+  show("Close", () => dialog.close());
+  await syncProfile();
+  if (hosted) {
+    try {
+      const list = await profileFetch("registry");
+      if (list !== null && (!Array.isArray(list) || !list.every(validPack)))
+        throw Error();
+      remotePacks = list || [];
+      status.textContent = list
+        ? "Verified release channel · " + list.length + " packages"
+        : "Bundled catalog";
+    } catch {
+      status.textContent =
+        "Registry unavailable. Showing bundled and previously verified plugins.";
+    }
+  }
+  draw();
+}
+$("#market").hidden = role !== "admin";
+$("#market").onclick = marketplace;
+$("#alerts").onclick = inbox;
+syncProfile();
+if (hosted)
+  setInterval(() => {
+    if (!document.hidden) syncProfile();
+  }, 30000);
+else
+  window.addEventListener("storage", (e) => {
+    if (e.key === storageID) syncProfile();
+  });
+
+function render(){
+ style()
+ const {name,fields}=resource(),data=rows[index],key=Math.max(0,fields.findLastIndex(f=>!['file','image','richtext','repeater'].includes(spec(f).type))),old=filter.value
+ $('h1').textContent=name;$('#crumb').textContent='Workspace  /  '+name
+ $('#subtitle').textContent=live?'Connected · '+cfg.database:'Local preview · '+cfg.framework
+ $('#note').textContent=live?'Edits are written to the connected database.':'Sample records only. Reload to reset edits.'
+ filter.replaceChildren(new Option('All · '+fields[key],''))
+ for(const v of new Set(data.map(r=>r.values[key])))filter.add(new Option(v,v))
+ filter.value=old
+ filtered=data.filter(r=>(!filter.value||r.values[key]===filter.value)&&searchable(r,resource()).includes(search.value.toLowerCase()))
+ if(sort>=0)filtered.sort((a,b)=>dir*a.values[sort].localeCompare(b.values[sort],undefined,{numeric:true}))
+ $('.stats').replaceChildren()
+ for(const [label,count,img] of [['Total records',data.length,theme.icons?.[name]||'box'],['Matching',filtered.length,'filter'],['Visible fields',fields.length-hidden.length,'columns']]){
+ const card=el($('.stats'),'div');card.className='stat';const tile=el(card,'div');tile.className='tile';icon(tile,img)
+ const title=el(card,'div');el(title,'p',label);el(title,'strong',count)
+ }
+ const editable=role!=='viewer'&&(!model().key||model().writable&&cfg.database!=='mongodb')
+ $('#add').hidden=!editable
+ $('#crumb').textContent='Workspace  /  '+name+'  ·  '+role+(editable?'':'  ·  Read only')
+ if(!editable)$('#note').textContent='Read-only access'
+ const widgets=$('#insights');widgets.replaceChildren()
+ const group=fields.find(f=>spec(f).options?.length||/status|category/i.test(f))||fields[key]
+ const counts=new Map()
+ for(const row of filtered){const value=row.values[fields.indexOf(group)]||'Unspecified';counts.set(value,(counts.get(value)||0)+1)}
+ const card=el(widgets,'article');el(card,'h3','By '+group)
+ for(const [label,count] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,4)){
+ const line=el(card,'div');line.className='metric';el(line,'span',label)
+ const track=el(line,'div');track.className='track';el(track,'i').style.width=(100*count/filtered.length)+'%';el(line,'b',count)
+ }
+ if(!counts.size)el(card,'p','No matching records')
+ const summary=el(widgets,'article'),number=fields.findIndex(f=>spec(f).type==='number'&&!spec(f).reference)
+ if(number>=0){el(summary,'h3','Total · '+fields[number]);el(summary,'h2',filtered.reduce((sum,r)=>sum+(Number(r.values[number])||0),0).toLocaleString());el(summary,'p','Across matching records')}
+ else{el(summary,'h3','Field completeness');const total=filtered.length*fields.length,filled=filtered.reduce((n,r)=>n+r.values.filter(Boolean).length,0);el(summary,'h2',total?Math.round(100*filled/total)+'%':'—');el(summary,'p',filled+' of '+total+' values filled')}
+ if(model().designed)widgets.replaceChildren();customWidgets(widgets,fields);toolsForRows(editable);const table=$('table');table.replaceChildren()
+ const h=table.insertRow()
+ fields.forEach((f,i)=>{if(!hidden.includes(i)){
+ const btn=el(el(h,'th'),'button',f+(sort===i?(dir===1?' ↑':' ↓'):''))
+ btn.onclick=()=>{dir=sort===i?-dir:1;sort=i;reset()}
+ }})
+ el(h,'th',editable?'Actions':'')
+ const n=filtered.length
+ page=Math.max(0,Math.min(page,Math.ceil(n/7)-1))
+ for(const rec of filtered.slice(page*7,page*7+7)){
+ const tr=table.insertRow()
+ rec.values.forEach((v,i)=>{
+ if(hidden.includes(i))return
+ const td=tr.insertCell()
+ if(editable&&tr.cells.length===1){const box=el(td,'input');box.type='checkbox';box.setAttribute('aria-label','Select row');box.checked=selected.has(rec.id);box.onchange=()=>{if(box.checked)selected.add(rec.id);else selected.delete(rec.id);toolsForRows(editable)}}
+ if(['file','image'].includes(spec(fields[i]).type)){attachment(td,v,spec(fields[i]).type);return}
+ td.title=v
+ if(!i)el(td,'span',v.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()).className='avatar'
+ if(fields[i].toLowerCase()==='status')el(td,'span',v).className='tag '+(v==='Active'?'':v==='Pending'?'pending':'inactive')
+ else td.append(v)
+ })
+ const actions=tr.insertCell()
+ if(incoming().length)button(actions,'Related',()=>relationships(rec))
+ if(!editable)continue
+ for(const a of model().actions||[])button(actions,a.label,()=>batch([rec],a))
+ for(const [label,img,fn] of [['Edit','edit',()=>edit(rec)],['Delete','trash',()=>{if(confirm('Delete '+rec.values[0]+'?'))save('DELETE',{id:rec.id})}]]){
+ if(label==="Delete"&&role!=="admin")continue;const btn=el(actions,'button');btn.title=label;btn.setAttribute('aria-label',label);icon(btn,img);btn.onclick=fn
+ }
+ }
+ if(!n){const cell=table.insertRow().insertCell();cell.colSpan=h.cells.length;cell.textContent=busy?'Loading…':'No matching records';cell.style.textAlign='center'}
+ $('.foot span').textContent=n?(page*7+1)+'–'+Math.min(page*7+7,n)+' of '+n:'0 records'
+ if(live&&!full)$('.foot span').textContent='Page '+(serverPage+1)+' · '+n+' matching'
+ $('#prev').disabled=busy||!(live&&!full?serverPage:page);$('#next').disabled=busy||(live&&!full?!hasMore:(page+1)*7>=n)
+}
+function reset(){page=0;render()}
+async function api(method,body,target=resource().name){
+ const headers={'Content-Type':'application/json'}
+ if(cfg.native){
+   headers['X-PanelKit']='1'
+   if(cfg.csrf) headers[cfg.csrf.header]=cfg.csrf.value
+ } else if(token) headers.Authorization='Bearer '+token
+ const res=await fetch((cfg.native?'/admin':'')+'/api/'+target,{method,headers,credentials:'same-origin',redirect:'error',body:JSON.stringify(body)})
+ if(!res.ok)throw Error(await res.text())
+ if(method==='GET')return res.json()
+}
+async function load(offset=0){serverPage=offset;selected.clear();hasMore=false;
+ busy=true;$('#error').textContent='';reset()
+ try{if(live){rows[index]=[];const records=await api('GET',undefined,resource().name+(full?'':'?limit=8&offset='+serverPage*7));hasMore=!full&&records.length>7;rows[index]=full?records:records.slice(0,7)}}catch(e){$('#error').textContent=e.message}
+ finally{busy=false;render()}
+}
+async function save(method,rec){
+ if(busy)return
+ busy=true
+ try{
+ if(live)await api(method,rec)
+ else if(method==='POST')rows[index].unshift({...rec,id:String(Math.random())})
+ else if(method==='PUT')rows[index]=rows[index].map(r=>r.id===rec.id?rec:r)
+ else rows[index]=rows[index].filter(r=>r.id!==rec.id)
+ dialog.close();notice(resource().name+' · '+({POST:'Created',PUT:'Updated',DELETE:'Deleted'}[method]));search.value='';filter.value='';await load()
+ }catch(e){(dialog.open?$('dialog [role=alert]'):$('#error')).textContent=e.message}finally{busy=false}
+}
+function start(title){form.noValidate=false;form.replaceChildren();el(form,'h2',title)}
+function input(label,value,type='text'){
+ const l=el(form,'label',label),x=el(l,Array.isArray(type)?'select':'input')
+ if(Array.isArray(type))for(const v of type)x.add(new Option(v,v))
+ else x.type=type
+ x.value=value;return x
+}
+function show(label,submit,cancel=()=>{}){
+ el(form,'p').role='alert'
+ const bar=el(form,'section'),back=el(bar,'button','Cancel');back.type='button'
+ back.onclick=()=>{cancel();dialog.close()};dialog.oncancel=cancel
+ el(bar,'button',label).className='primary'
+ form.onsubmit=e=>{e.preventDefault();submit()};dialog.showModal()
+}
+async function edit(rec,defaults={}){
+ if(busy)return
+ busy=true
+ start(rec?'Edit record':'New record')
+ const inputs=[]
+ try{
+ for(const [i,f] of resource().fields.entries()){
+ const def=spec(f),type=def.type||(f.toLowerCase()==='email'?'email':'text')
+ const value=rec?.values[i]??defaults[f]??''
+ let x
+ if(['file','image','repeater'].includes(type))x=special(f,type,value)
+ else if(type==='richtext')x=rich(f,value)
+ else if(def.reference){
+ const j=resources.findIndex(r=>r.name===def.reference)
+ if(j<0)throw Error('No access to '+def.reference)
+ const choices=live?await api('GET',undefined,def.reference):rows[j]
+ x=input(f+' · '+def.reference,'',[])
+ x.add(new Option('Choose…',''))
+ for(const item of choices)x.add(new Option(item.values[0]+' · '+item.id,item.id))
+ x.value=value
+ }else if(type==='textarea'){x=el(el(form,'label',f),'textarea');x.rows=3;x.value=value}
+ else if(type==='toggle'){x=input(f,value||'false',def.optional?['','true','false']:['false','true'])}
+ else if(type==='select'){x=input(f,value,['',...(def.options||[])])}
+ else{x=input(f,value,type);if(type==='number')x.step='any'}
+ x.required=!def.optional
+ if(x.tagName!=='SELECT'&&x.type!=='hidden')x.maxLength=4096
+ if(def.label){const group=x.closest('.special,label')
+ const label=group.querySelector('strong')||group
+ if(label.firstChild?.nodeType===3)label.firstChild.textContent=def.label}
+ inputs.push(x)
+ }
+ wizard(inputs,()=>save(rec?'PUT':'POST',{id:rec?.id,values:inputs.map(x=>x.value.trim())}))
+ }catch(e){$('#error').textContent=e.message}finally{busy=false}
+}
+function download(name,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('#theme').onclick=()=>{
+ start('Customize panel')
+ const before=structuredClone(theme)
+ theme.icons={...theme.icons}
+ for(const [k,label,type] of [['brand','Brand name','text'],['mode','Theme',['light','dark']],['accent','Accent color','color'],['radius','Corner radius','range'],['density','Table density',['Comfortable','Compact']],['logo','Brand icon','text']]){
+ const x=input(label,theme[k],type);if(k==='radius')x.max=24
+ x.oninput=()=>{theme[k]=x.value;style()}
+ }
+ const name=resource().name,x=input(name+' icon · users, box, star, grid or emoji',theme.icons[name]||'box')
+ x.oninput=()=>{theme.icons[name]=x.value;render()}
+ show('Download config',()=>{download('panelkit.json',portable());dialog.close()},()=>{theme=before;render()})
+}
+$('#columns').onclick=()=>{
+ start('Visible columns')
+ const boxes=resource().fields.map((f,i)=>{const x=input(f,'','checkbox');x.checked=!hidden.includes(i);return x})
+ show('Apply',()=>{if(!boxes.some(b=>b.checked)){$('form p').textContent='Choose at least one column';return}
+ hidden=boxes.flatMap((x,i)=>x.checked?[]:[i]);dialog.close();render()})
+}
+$('#export').onclick=()=>download(resource().name+'.json',JSON.stringify(filtered.map(r=>Object.fromEntries(resource().fields.flatMap((f,i)=>hidden.includes(i)?[]:[[f,r.values[i]]]))),null,2))
+$('#mode').onclick=()=>{theme.mode=theme.mode==='light'?'dark':'light';style()}
+$('#add').onclick=()=>edit()
+$('#next').onclick=()=>{if(live&&!full)return load(serverPage+1);page++;render()};$('#prev').onclick=()=>{if(live&&!full)return load(serverPage-1);page--;render()}
+search.oninput=filter.onchange=reset
+for(const [id,img] of [['theme','sliders'],['add','add'],['columns','columns'],['export','download']])icon($('#'+id),img)
+if(resources.length)load();else document.body.textContent='No resources available to this role.'
+</script></html>
+

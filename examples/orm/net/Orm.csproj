@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup><ItemGroup><ProjectReference Include="../../../sdk/dotnet/PanelKit.csproj"/><PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.22"/></ItemGroup></Project>

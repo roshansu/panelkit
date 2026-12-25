@@ -1,0 +1,14 @@
+{
+  "name": "Operations",
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "name": "Order mix",
+      "op": "ring"
+    },
+    {
+      "name": "Orders by status",
+      "op": "bars"
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "database": "postgres",
+  "framework": "PanelKit 0.7",
+  "theme": {
+    "brand": "PanelKit",
+    "accent": "#5146cd",
+    "icons": {
+      "Customers": "users",
+      "Invoices": "list",
+      "Tags": "star",
+      "Memberships": "grid"
+    }
+  },
+  "resources": [
+    {
+      "name": "Customers",
+      "fields": [
+        "Name",
+        "Email",
+        "City",
+        "Status"
+      ]
+    },
+    {
+      "name": "Invoices",
+      "fields": [
+        "Product",
+        "Amount",
+        "Customer_id",
+        "Status",
+        "Notes",
+        "Items",
+        "Photo",
+        "File"
+      ]
+    },
+    {
+      "name": "Tags",
+      "fields": [
+        "Name"
+      ]
+    },
+    {
+      "name": "Memberships",
+      "fields": [
+        "Customer_id",
+        "Tag_id"
+      ]
+    }
+  ],
+  "models": {
+    "Customers": {
+      "form": {
+        "Email": {
+          "type": "email"
+        },
+        "Status": {
+          "type": "select",
+          "options": [
+            "Active",
+            "Inactive",
+            "Pending"
+          ]
+        }
+      },
+      "widgets": [
+        {
+          "label": "Cities served",
+          "op": "distinct",
+          "field": "City"
+        }
+      ],
+      "actions": [
+        {
+          "label": "Activate",
+          "field": "Status",
+          "value": "Active"
+        }
+      ]
+    },
+    "Invoices": {
+      "form": {
+        "Product": {
+          "type": "text",
+          "step": "Basics"
+        },
+        "Amount": {
+          "type": "number",
+          "step": "Basics"
+        },
+        "Customer_id": {
+          "type": "select",
+          "reference": "Customers",
+          "step": "Basics"
+        },
+        "Status": {
+          "type": "select",
+          "options": [
+            "Active",
+            "Pending",
+            "Inactive",
+            "Paid"
+          ],
+          "step": "Basics"
+        },
+        "Notes": {
+          "type": "richtext",
+          "step": "Details",
+          "optional": true
+        },
+        "Items": {
+          "type": "repeater",
+          "step": "Details",
+          "optional": true
+        },
+        "Photo": {
+          "type": "image",
+          "step": "Attachments",
+          "optional": true
+        },
+        "File": {
+          "type": "file",
+          "step": "Attachments",
+          "optional": true
+        }
+      },
+      "actions": [
+        {
+          "label": "Mark paid",
+          "field": "Status",
+          "value": "Paid"
+        }
+      ],
+      "widgets": [
+        {
+          "label": "Average invoice",
+          "op": "avg",
+          "field": "Amount"
+        }
+      ]
+    },
+    "Memberships": {
+      "form": {
+        "Customer_id": {
+          "type": "select",
+          "reference": "Customers"
+        },
+        "Tag_id": {
+          "type": "select",
+          "reference": "Tags"
+        }
+      }
+    }
+  }
+}
+

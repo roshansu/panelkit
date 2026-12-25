@@ -1,0 +1,14 @@
+.quick{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.quick button,aside>button{font-size:13px}
+aside>button{margin-top:0}aside>#design{margin-top:auto}aside>#theme{margin-top:0}
+.tool{width:min(1000px,97vw)}.design{display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:20px;padding:16px;background:var(--bg);border-radius:var(--r)}
+.design>div:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px;max-height:53vh;overflow:auto;padding:3px}
+.design>div:last-child{padding:16px;background:var(--paper);border-radius:var(--r);max-height:53vh;overflow:auto}
+.design label{font-size:13px;margin:10px 0}.design button{margin:4px 0}.design input,.design select{width:100%}
+.tabs{margin:15px 0}.part{padding:14px;cursor:grab;overflow-wrap:anywhere}
+.part.selected,.part.over{outline:2px solid var(--accent)}.part .inline{margin-bottom:7px;color:var(--muted)}.part .inline button{padding:3px 10px}
+.wide{grid-column:1/-1}.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--accent) var(--pct),var(--bg) 0);display:grid;place-items:center}.ring b{background:var(--paper);width:62px;height:62px;display:grid;place-items:center;border-radius:50%;font-size:15px}
+.hits{max-height:45vh;overflow:auto}.hits button{display:block;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere}
+#toast{position:fixed;bottom:20px;right:20px;max-width:80vw;background:var(--ink);color:var(--paper);padding:13px 20px;border-radius:var(--r);z-index:3;pointer-events:none}
+.found{background:color-mix(in srgb,var(--accent) 10%,var(--paper))}
+@media(max-width:850px){aside{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}aside nav{width:100%;order:3}header{height:auto;min-height:65px;flex-wrap:wrap;padding-block:10px}.design{grid-template-columns:1fr}.design>div:first-child{max-height:32vh}.design>div:last-child{max-height:unset}.part{grid-column:1/-1}.tool{padding:14px}.tool section button{font-size:12px;padding:7px}.quick button{padding:7px}.brand{font-size:16px}}
+
