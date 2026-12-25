@@ -17,7 +17,6 @@
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
   </dependencies>
   <build>
-    <sourceDirectory>dev</sourceDirectory>
     <resources><resource><directory>../..</directory><includes><include>LICENSE</include><include>THIRD_PARTY_NOTICES</include></includes></resource><resource><directory>../javascript</directory><includes><include>panelkit.html</include></includes></resource></resources>
   </build>
   <profiles>

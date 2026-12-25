@@ -1,6 +1,6 @@
 module panelkit
 
-go 1.26.0
+go 1.27.5
 
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0

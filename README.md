@@ -2,7 +2,7 @@
 
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
-## Install v1.0.0
+## Install v1.1.0
 
 PanelKit is open source under the [MIT License](LICENSE). Git, Go and Node.js are unnecessary for the CLI. Review the installer before execution.
 
@@ -14,8 +14,11 @@ macOS or Linux
 
     curl -fsSL https://raw.githubusercontent.com/roshansu/panelkit/main/install.sh | sh
 
-Open a new terminal and run panelkit version. Alternatively extract the [universal ZIP](https://github.com/roshansu/panelkit/releases/tag/v1.0.0) and run ./install.cmd. Open studio.html for an offline demo.
+Open a new terminal and run panelkit version. Alternatively extract the [universal ZIP](https://github.com/roshansu/panelkit/releases/tag/v1.1.0) and run ./install.cmd. Open studio.html for an offline demo.
 
+- [Deployment checks and v1.1 changes](V11.md)
+- [Windows signing, Apple notarization and SDK registry setup](SIGNING.md)
+- [Security review](SECURITY.md) and [load test results](LOADTEST.md)
 - [JavaScript plugins, ORM matrix and production deployment](V10.md)
 - [Executable widgets, database checks and platform signing](V09.md)
 - [Third-party plugins, database inbox and SDK publishing](V08.md)
@@ -23,7 +26,7 @@ Open a new terminal and run panelkit version. Alternatively extract the [univers
 - [Automatic ORM controllers, design studio and widget packs](V06.md)
 - [Native integrations, callbacks and authentication](HOSTING.md)
 
-The guides below cover earlier features. See V10.md for current installation and persistence behavior.
+The guides below cover earlier features. See V11.md for current installation and persistence behavior.
 
 ## v0.5 hosting compatibility
 
@@ -55,7 +58,7 @@ The examples print JSON on stdout. Save the output as panelkit.json in a new dir
 From the panelkit directory:
 
     node examples/demo.mjs
-    javac -d dist/classes sdk/java/dev/panelkit/Panel.java examples/Demo.java
+    javac -d dist/classes sdk/java/src/main/java/dev/panelkit/Panel.java examples/Demo.java
     java -cp dist/classes Demo
     dotnet run --project examples/dotnet/Demo.csproj
 
