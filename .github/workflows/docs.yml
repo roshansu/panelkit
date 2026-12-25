@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['docs/**', 'release/docs.py', 'examples/docs-test.cjs', '.github/workflows/docs.yml']
+    paths: ['docs/**', 'examples/ui/**', 'release/docs.py', 'examples/docs-test.cjs', '.github/workflows/docs.yml']
 permissions:
   contents: read
 jobs:
@@ -43,3 +43,7 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8312/ >/dev/null
           node examples/docs-test.cjs http://127.0.0.1:8312/
+          npm ci --prefix examples/ui --no-fund --no-audit
+          npm run build --prefix examples/ui
+          git diff --exit-code -- docs/components.js docs/components.css docs/preview.css docs/component-index.js docs/component-licenses.txt
+          npm test --prefix examples/ui -- http://127.0.0.1:8312/

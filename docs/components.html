@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try every PanelKit React component with interactive examples, theme controls and copyable JSX."><title>PanelKit UI components</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css?v=1.6">
+<link rel="stylesheet" href="components.css?v=1.8">
+<script defer src="icons.js"></script><script defer src="components.js?v=1.8"></script></head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header><div class="bar">
+<button id="menu" aria-label="Navigation" data-icon="Menu"></button>
+<a class="brand" href="./#react/javascript"><img src="logo.svg" alt="">PanelKit</a>
+<a class="doclink" href="./#react/javascript">Docs <small>v1.8</small></a>
+<a class="repo" href="https://github.com/roshansu/panelkit" aria-label="PanelKit on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" width="21"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.2c-3.34.72-4.04-1.42-4.04-1.42-.55-1.38-1.34-1.75-1.34-1.75-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.94 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.62-2.8 5.63-5.47 5.93.43.37.81 1.1.81 2.22v3.25c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>GitHub<span data-icon="ArrowUpRight"></span></a>
+<button id="theme" aria-label="Toggle color theme"></button>
+</div></header>
+<div class="shell">
+<nav id="nav" aria-label="Components">
+<div class="quickfind"><label><span data-icon="Search"></span><input id="find" type="search" placeholder="Find component" aria-label="Find component"><kbd>Ctrl K</kbd></label></div><div id="entries"></div></nav>
+<main id="content" tabindex="-1">
+<div class="titlebar"><div class="introline"><a href="./#react/javascript">React SDK</a><span data-icon="ChevronRight"></span>UI components<span data-icon="ChevronRight"></span><span id="category"></span></div><small id="position"></small></div>
+<h1 id="name"></h1><p id="intro"></p>
+<div id="workbench">
+<section id="preview" aria-label="Live preview">
+<div class="worktop"><span><i></i>Live preview</span><div class="devices"><button id="jump"><span data-icon="CodeXml"></span>Code</button><button id="device" aria-pressed="false"><span data-icon="Monitor"></span><span id="deviceText">Mobile</span></button><button id="expand" aria-label="Expand preview" title="Expand preview" aria-pressed="false" data-icon="ExternalLink"></button></div></div>
+<div id="stage"><iframe id="canvas" title="Component preview"></iframe></div>
+</section>
+<section id="controls" aria-label="Customize">
+<div class="controltop">Customize<button id="reset">Reset</button></div><div id="fields"></div>
+</section>
+</div>
+<div class="setup"><b>Install in a React project</b><div class="copyline"><code id="install">npm install @panelkiit/react@1.7.0</code><button id="copyInstall" aria-label="Copy install command"><span data-icon="Copy"></span><span id="installLabel">Copy</span></button></div></div>
+<div id="code" class="code"><div><span data-icon="FileCode"></span>App.jsx<a id="save" download="App.jsx"><span data-icon="Download"></span>Download</a><button id="copy" class="copy"><span data-icon="Copy"></span><span id="copyLabel">Copy code</span></button></div><pre id="codeBox" tabindex="0"><code id="jsx"></code></pre></div>
+<p class="news">Use React 18 or newer with CSS imports. Changing a control restarts the example. Edits and selected files stay in your browser. <a href="./#react/javascript">Setup guide</a> · <a href="component-licenses.txt">Licenses</a></p>
+<div class="switcher"><a id="prev"></a><a id="next"></a></div>
+</main></div></body></html>

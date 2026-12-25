@@ -46,7 +46,7 @@ const snippets={
  widgets:['.widget("Revenue", "sum", "Amount")','The widget displays a label and sums the numeric Amount field. Draft invoices count toward the total too.','Add an invoice with an amount of 25 and check the change in the total. For cash collected, filter paid invoices in your backend.']
 }
 function article(){
- if(slug==='react')return h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.7.0')+
+ if(slug==='react')return note('<a href="components.html">Explore all 36 UI components and two hooks</a> with live previews, customization and copyable React code.')+h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.7.0')+
  h('Build a catalog')+p('Render this component in a React project that supports CSS imports. Add a product, then search and sort the list. This first example keeps changes in memory until you reload.')+code(`import { useState } from 'react'
 import { AdminPanel, Dashboard, StatCard, Chart, Widget,
   Table, Form, TextInput, Select, Button } from '@panelkiit/react'
@@ -124,7 +124,7 @@ export function Catalog(){
  const download='<a class="download" href="'+lang+'.zip" download>'+icons.Download+'Download '+label+' project</a>'
  const local=()=>h('Preview the panel')+p('With the '+go('cli','PanelKit CLI')+' installed, run this from the folder containing <code>panelkit.json</code>.')+code('panelkit preview')+p('Open the HTML file printed by the command. The preview uses temporary records that reset on reload. You can also try the same configuration here.')+preview
  const build=()=>h('Run the example')+p('Run from the project root. This writes <code>panelkit.json</code> in the current directory, replacing any existing copy.')+code(run)+p('Check the resources array for <strong>Customers</strong> and <strong>Invoices</strong>. The postgres setting describes the intended database. This example needs no database connection.')
- if(slug==='installation')return h('Requirements')+p('You’ll need <a href="'+tools+'">'+req+'</a>'+(lang==='java'?' (<a href="https://maven.apache.org/download.cgi">get Maven</a>)':'')+'. Check your versions in a terminal.')+code(check)+h('Install PanelKit')+p('Start in an empty project folder. '+(lang==='java'?'Save this Maven project as <code>pom.xml</code>, then resolve dependencies.':lang==='dotnet'?'Create a console app and add the PanelKit package.':'Initialize a Node.js project and install the official SDK.'))+(lang==='java'?code(project,manifest):'')+code(install)+note('This guide uses SDK <strong>1.2.0</strong> from <a href="'+url+'">'+registry+'</a>.'+(lang==='javascript'?' The scope <code>@panelkiit</code> has two i’s.':''))+h('Create your first panel')+p('Save the following as <code>'+file+'</code>'+(lang==='java'?' (create the source folders first)':lang==='dotnet'?' (replace the generated contents)':'')+'. Or extract the complete project into a separate folder and '+go('example','follow the walkthrough')+'.')+download+code(source,file)+build()+local()
+ if(slug==='installation')return note('<a href="components.html">Explore the live React component library</a> and copy a customized example.')+h('Requirements')+p('You’ll need <a href="'+tools+'">'+req+'</a>'+(lang==='java'?' (<a href="https://maven.apache.org/download.cgi">get Maven</a>)':'')+'. Check your versions in a terminal.')+code(check)+h('Install PanelKit')+p('Start in an empty project folder. '+(lang==='java'?'Save this Maven project as <code>pom.xml</code>, then resolve dependencies.':lang==='dotnet'?'Create a console app and add the PanelKit package.':'Initialize a Node.js project and install the official SDK.'))+(lang==='java'?code(project,manifest):'')+code(install)+note('This guide uses SDK <strong>1.2.0</strong> from <a href="'+url+'">'+registry+'</a>.'+(lang==='javascript'?' The scope <code>@panelkiit</code> has two i’s.':''))+h('Create your first panel')+p('Save the following as <code>'+file+'</code>'+(lang==='java'?' (create the source folders first)':lang==='dotnet'?' (replace the generated contents)':'')+'. Or extract the complete project into a separate folder and '+go('example','follow the walkthrough')+'.')+download+code(source,file)+build()+local()
  if(slug==='example')return h('Get the starter')+p('Install '+req+' using the '+go('installation','installation guide')+'. Extract this ZIP and open a terminal in the extracted folder.')+download+code((lang==='javascript'?'npm install':lang==='java'?'mvn dependency:resolve':'dotnet restore'))+h('Read the source')+p('The Customers resource defines contact details. Invoices adds a customer picker, a status action and an amount summary.')+code(source,file)+build()+local()+h('Try the workflow')+p('Create a customer, then add a draft invoice for that customer. Enter 100 for Amount. Save and choose Mark paid. Check that Status changes to Paid and the sum stays the same.')
  if(slug==='cli')return h('Install the CLI')+p('Use the command for your operating system. The installer selects the platform binary. Review the <a href="'+base+'/blob/main/install.ps1">PowerShell</a> or <a href="'+base+'/blob/main/install.sh">shell installer</a> before running it.')+code('irm https://raw.githubusercontent.com/roshansu/panelkit/main/install.ps1 | iex','Windows · PowerShell')+code('curl -fsSL https://raw.githubusercontent.com/roshansu/panelkit/main/install.sh | sh','macOS & Linux')+h('Verify installation')+p('Open a new terminal to pick up changes to PATH.')+code('panelkit version')+note('The v1.2.0 binaries do not have a Windows publisher signature or Apple notarization. Follow your organization’s software policy.')+h('Generate a configuration')+p('Follow '+go('example')+' to write the invoice configuration. For a separate blank project, run this command in a new folder instead.')+code('panelkit init')+local()
  if(snippets[slug]){
@@ -143,8 +143,9 @@ function render(){
  document.title=title+' · '+langs[lang][0]+' · PanelKit Docs'
  let last=''
  $('nav').innerHTML=Object.entries(pages).map(([k,[g,t,i]])=>{
+ const ui=k==='react'?'<a href="components.html">'+icons.Blocks+'UI components<small>Live</small></a>':''
  const label=last===g?'':'<strong>'+g+'</strong>';last=g
- return label+'<a href="'+link(k)+'" '+(slug===k?'aria-current="page"':'')+'>'+icons[i]+t+'</a>'
+ return label+ui+'<a href="'+link(k)+'" '+(slug===k?'aria-current="page"':'')+'>'+icons[i]+t+'</a>'
  }).join('')+'<a class="live" target="_blank" href="demo.html?v=1.3" rel="noopener">'+icons.Play+'Live demo'+icons.ArrowUpRight+'</a>'
  let next=slug==='cli'?hostFor(lang):Object.keys(pages)[Object.keys(pages).indexOf(slug)+1]||'installation'
  $('content').innerHTML='<div class="hero"><div class="crumb">'+group+icons.ChevronRight+'</div><h1>'+title+'</h1><p>'+intro+'</p></div>'+
@@ -191,6 +192,9 @@ function search(){
  rows.push('<a href="'+link(id,l)+'">'+icons[pages[id][2]]+t+'<small>'+langs[l][0]+'</small></a>');break
  }
  }
+ }
+ for(const [name,group] of window.panelExamples||[]){
+ if(q&&q.split(/\s+/).every(w=>('react ui component '+name+' '+group).toLowerCase().includes(w)))rows.push('<a href="components.html#'+name+'">'+icons.Blocks+name+'<small>Live UI</small></a>')
  }
  $('matches').innerHTML=rows.join('')||'<p>No matches. Try “forms” or “CLI”.</p>'
 }
