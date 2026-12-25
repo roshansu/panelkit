@@ -2,8 +2,8 @@
 $ErrorActionPreference='Stop'
 $cpu = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
 switch ($cpu) {
- 'AMD64' { $expected='96145be2e0e746bb471adbb2ceda5623a7f41ec1c32c6c0c2ca9af409028ad17' }
- 'ARM64' { $expected='13ca11990e1cf96c3a581a230ff4268e309d6dac11ec0c82b7cdf8abc23bf7a3' }
+ 'AMD64' { $expected='7fe42354041a1bb5cdfc70ac43a8a8360c2e738f46b28dc3fc7a8befe3ec10d9' }
+ 'ARM64' { $expected='dce7978a514e6a2e09a6ecda29713f9ce2b7b8885a5b104a064974e34ef2d7bd' }
  default { throw 'Unsupported processor' }
 }
 $work=Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
@@ -14,8 +14,8 @@ try {
   Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/roshansu/panelkit/channel/$platform/panelkit.exe" -OutFile $bin
   if ((Get-FileHash -LiteralPath $bin -Algorithm SHA256).Hash -ne $expected) { throw 'Digest mismatch. Retry with the latest installer.' }
   [IO.File]::WriteAllBytes((Join-Path $work 'panelkit-channel.json'),[Convert]::FromBase64String('eyJiYXNlIjoiaHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL3Jvc2hhbnN1L3BhbmVsa2l0L2NoYW5uZWwiLCJrZXkiOiJCRHNPVXd2cWVVQ0RiKytkVVdiNTIzczk4akdzM0M4aXZzTjYzZkI0UE5rPSIsImF1dG8iOnRydWV9'))
-  [IO.File]::WriteAllBytes((Join-Path $work 'release.json'),[Convert]::FromBase64String('eyJ2ZXJzaW9uIjoiMC44LjAiLCJiaW5hcmllcyI6eyJ3aW5kb3dzLWFtZDY0IjoiOTYxNDViZTJlMGU3NDZiYjQ3MWFkYmIyY2VkYTU2MjNhN2Y0MWVjMWMzMmM2YzBjMmNhOWFmNDA5MDI4YWQxNyIsIndpbmRvd3MtYXJtNjQiOiIxM2NhMTE5OTBlMWNmOTZjM2E1ODFhMjMwZmY0MjY4ZTMwOWQ2ZGFjMTFlYzBjODJiN2NkZjhhYmMyM2JmN2EzIiwiZGFyd2luLWFtZDY0IjoiN2JhZTAxZDMxYzkzMGE2YzJmNGFkMjliMDM1NjM0MjAxYjM1NWIwYTg2NGQ0YWIxODU5YTI0N2YwMTNkMTM3YiIsImRhcndpbi1hcm02NCI6IjVhZmJlMDgzYjkxNDJjOWMxYTY0YzlkZDk3MWZkYjZhZTI0Yzk3NzI4NGNkZjJjZDUyNDc1MDA5ZjhhZjgwNDgiLCJsaW51eC1hbWQ2NCI6IjYzYzY2M2QyNTIzMmFjNmFjYjdkNmJiYWRiYmI4MjQ5NWMwODcyOGM2Y2IyMTAzMmFhMjM3YjgyZWFlYmQ1YTMiLCJsaW51eC1hcm02NCI6ImJiOTM1ZTZmNTY0Yzc2MjY2OWQxNmVjZDhhMDIzMTNlYzNmNjRmNjk1MTYzNGUwNWJjMmI5NTYxNzE1MDY5YzQifX0='))
-  [IO.File]::WriteAllBytes((Join-Path $work 'release.sig'),[Convert]::FromBase64String('rqkQ5FDtuHWQZ33t3jIEkPzx06SJovdU+v/MxHf1gtjriS2X6Gf24UywYVzQ79XpGXwsqwsgKLkC9ya+JDEcDg=='))
+  [IO.File]::WriteAllBytes((Join-Path $work 'release.json'),[Convert]::FromBase64String('eyJ2ZXJzaW9uIjoiMC45LjAiLCJiaW5hcmllcyI6eyJ3aW5kb3dzLWFtZDY0IjoiN2ZlNDIzNTQwNDFhMWJiNWNkZmM3MGFjNDNhOGE4MzYwYzJlNzM4ZjQ2YjI4ZGMzZmM3YThiZWZlM2VjMTBkOSIsIndpbmRvd3MtYXJtNjQiOiJkY2U3OTc4YTUxNGU2YTJlMDlhNmVjZGEyOTcxM2Y5Y2UyYjdiODg4NWE1YjEwNGEwNjQ5NzRlMzRlZjJkN2JkIiwiZGFyd2luLWFtZDY0IjoiNTJhMzQ0YmFlYTVkYjllYjhkMzg3MTI2OWM3ZWFhMGQ2ZDEyOWRlNGJhMWJlMTQwMGFjNDZjOWYwZTI2YzY2MSIsImRhcndpbi1hcm02NCI6IjNhYzRiYTNiNmFiNDgwYjQyMDUxYjVmZDYyYzNmNWEyMWQ0Yjg4MGY0OGVlZTE4YzgzNmRjN2Y0NDkxMjA2NWMiLCJsaW51eC1hbWQ2NCI6IjRiMzVlMTdjMGJiZjFmNzExMmFkYzhhYzk3YjAyOTdlNjQ0MWYzMmZjZTQ2ODY5MDZhODU3YmEzODg4YWZjYzAiLCJsaW51eC1hcm02NCI6IjM1ZjZhM2VkYTBkZTQ2M2I1ZWQwZGM4MzEzZjlhM2RjYjFmNzg2MDQ1ODY0NDI3MGYwYzIxNzM1ZTMwMjc0N2UifX0='))
+  [IO.File]::WriteAllBytes((Join-Path $work 'release.sig'),[Convert]::FromBase64String('zFBoMJu7SaDde9XvCFmw0s4vPHDNjde4M3G4y+F/d+ehlvZEoJB22becWWMsWKTJAerrMs8C1hul1KgW/DFvCw=='))
   & $bin install
   if ($LASTEXITCODE -ne 0) {throw 'Installation failed'}
 } finally {
