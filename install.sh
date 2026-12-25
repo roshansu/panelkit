@@ -13,25 +13,25 @@ case "$(uname -m)" in
 esac
 platform="$os-$cpu"
 case "$platform" in
- darwin-amd64) expected=8d601c3a54e62ed666a87c95037325fc784d8b60b8610461ea493dec6884627e ;;
- darwin-arm64) expected=fad3d01172bb6cf18e871ad979595dfe008e43ba6d50cd8e7c6412c72a8e7c6e ;;
- linux-amd64) expected=4cbc4db5c5eac72df571b3dacbbcf993e915e76d141c5c2a815ad41bbf68ab10 ;;
- linux-arm64) expected=618c23c646105b3311995694a5e872420692adc29ab3ebd566768e42e525dfb2 ;;
+ darwin-amd64) expected=30e650d7c682ce64c6c72136f899f20d38376807db0b96113f1ed745c6cc0d3d ;;
+ darwin-arm64) expected=95b86f315201367340e5b6a76c705b27a27468db50ce695fc95b6464662db2b5 ;;
+ linux-amd64) expected=00eb3928e53dc9cadd1b7b9774e70c3e94728c39407e4c56edefd53b3d61d990 ;;
+ linux-arm64) expected=fda4fbc13ca0cd74e71da1d48ff419f85bad16b2fcd750ddef22327d9d680661 ;;
  *) exit 1 ;;
 esac
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/$platform"
 bin="$work/$platform/panelkit"
-if ! curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 "https://raw.githubusercontent.com/roshansu/panelkit/6d281215ddfb885da9af341581f28e7acd4a0313/$platform/panelkit" -o "$bin"; then
-  curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repos/roshansu/panelkit/contents/$platform/panelkit?ref=6d281215ddfb885da9af341581f28e7acd4a0313" -o "$bin"
+if ! curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 "https://raw.githubusercontent.com/roshansu/panelkit/ca187776912eae0e5c74edd817e0d19e1e6bf16f/$platform/panelkit" -o "$bin"; then
+  curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repos/roshansu/panelkit/contents/$platform/panelkit?ref=ca187776912eae0e5c74edd817e0d19e1e6bf16f" -o "$bin"
 fi
 if command -v sha256sum >/dev/null; then actual=$(sha256sum "$bin"); else actual=$(shasum -a 256 "$bin"); fi
 [ "${actual%% *}" = "$expected" ] || { echo 'Digest mismatch. Retry with the latest installer.' >&2; exit 1; }
 decode() { if [ "$os" = darwin ]; then base64 -D; else base64 -d; fi; }
 printf %s 'eyJiYXNlIjoiaHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL3Jvc2hhbnN1L3BhbmVsa2l0L2NoYW5uZWwiLCJrZXkiOiJCRHNPVXd2cWVVQ0RiKytkVVdiNTIzczk4akdzM0M4aXZzTjYzZkI0UE5rPSIsImF1dG8iOnRydWV9' | decode > "$work/panelkit-channel.json"
-printf %s 'eyJ2ZXJzaW9uIjoiMS4xLjAiLCJiaW5hcmllcyI6eyJ3aW5kb3dzLWFtZDY0IjoiZDA2NGU4Y2UwOGZlMWRkMjk5MTc0OGE2ZWJhMmIzNTY0NGJkOWI1MDU1Nzc3MDhiODQ2NzA4Yzc3NmE0N2MwZSIsIndpbmRvd3MtYXJtNjQiOiIzYjlkY2ZmMGQ1MWY1OTRjM2EzMjE4ZGZhNmRkYjhmMjljYmI1MmUwNDE1MDQyMzg2YjhmMzZmNjNiMWI2YjQ3IiwiZGFyd2luLWFtZDY0IjoiOGQ2MDFjM2E1NGU2MmVkNjY2YTg3Yzk1MDM3MzI1ZmM3ODRkOGI2MGI4NjEwNDYxZWE0OTNkZWM2ODg0NjI3ZSIsImRhcndpbi1hcm02NCI6ImZhZDNkMDExNzJiYjZjZjE4ZTg3MWFkOTc5NTk1ZGZlMDA4ZTQzYmE2ZDUwY2Q4ZTdjNjQxMmM3MmE4ZTdjNmUiLCJsaW51eC1hbWQ2NCI6IjRjYmM0ZGI1YzVlYWM3MmRmNTcxYjNkYWNiYmNmOTkzZTkxNWU3NmQxNDFjNWMyYTgxNWFkNDFiYmY2OGFiMTAiLCJsaW51eC1hcm02NCI6IjYxOGMyM2M2NDYxMDViMzMxMTk5NTY5NGE1ZTg3MjQyMDY5MmFkYzI5YWIzZWJkNTY2NzY4ZTQyZTUyNWRmYjIifX0=' | decode > "$work/release.json"
-printf %s 'ka96v+l/ZEZdtAaFj0urQESLR8il28iEw7wYeIlcbQtpLJGSHbRXQ3V3SaTiEnbFdCC4TT8wVqqNh3ahcbb6BQ==' | decode > "$work/release.sig"
+printf %s 'eyJ2ZXJzaW9uIjoiMS4yLjAiLCJiaW5hcmllcyI6eyJ3aW5kb3dzLWFtZDY0IjoiNmJmNjQyNWRhODFmZTFjNTI4ODljYmJhMzdiNGYzNWNmOTk4ZDIzM2Y5YWU4ZjVmNDRmNzMxNGI1ZjY2OGM0NiIsIndpbmRvd3MtYXJtNjQiOiJhYzNmOTJjNjg3NGFiYWFkMWVmNDdkYWJiODdiZjU2YWRiZjM5NmU3YTcxOWMyODQ3NzEyNDMxNDY0NjFiNjJiIiwiZGFyd2luLWFtZDY0IjoiMzBlNjUwZDdjNjgyY2U2NGM2YzcyMTM2Zjg5OWYyMGQzODM3NjgwN2RiMGI5NjExM2YxZWQ3NDVjNmNjMGQzZCIsImRhcndpbi1hcm02NCI6Ijk1Yjg2ZjMxNTIwMTM2NzM0MGU1YjZhNzZjNzA1YjI3YTI3NDY4ZGI1MGNlNjk1ZmM5NWI2NDY0NjYyZGIyYjUiLCJsaW51eC1hbWQ2NCI6IjAwZWIzOTI4ZTUzZGM5Y2FkZDFiN2I5Nzc0ZTcwYzNlOTQ3MjhjMzk0MDdlNGM1NmVkZWZkNTNiM2Q2MWQ5OTAiLCJsaW51eC1hcm02NCI6ImZkYTRmYmMxM2NhMGNkNzRlNzFkYTFkNDhmZjQxOWY4NWJhZDE2YjJmY2Q3NTBkZGVmMjIzMjdkOWQ2ODA2NjEifX0=' | decode > "$work/release.json"
+printf %s 'nas6OOpdE7YSWFlglsJwdulyvdBi7wkhs4L2wGrZSyAgvZMCeqAa94sq9a40YbfZEKSFYPeXgMqN6Ujgg3CjDA==' | decode > "$work/release.sig"
 chmod 700 "$bin"
 "$bin" install
 )

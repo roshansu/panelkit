@@ -22,12 +22,12 @@ jobs:
         if: runner.os != 'Windows'
         run: |
           sh ./install.sh
-          test "$("$HOME/.panelkit/bin/panelkit" version)" = "1.1.0"
+          test "$("$HOME/.panelkit/bin/panelkit" version)" = "1.2.0"
           "$HOME/.panelkit/bin/panelkit" check-update
       - name: Install from public HTTPS on Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           ./install.ps1
-          if ((& "$HOME/.panelkit/bin/panelkit.exe" version) -ne '1.1.0') { throw 'Unexpected version' }
+          if ((& "$HOME/.panelkit/bin/panelkit.exe" version) -ne '1.2.0') { throw 'Unexpected version' }
           & "$HOME/.panelkit/bin/panelkit.exe" check-update
