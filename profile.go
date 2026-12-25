@@ -131,7 +131,7 @@ func personal(mux *http.ServeMux, key, role string, s *store, disabled bool) {
 				Op, ID, Message string
 				Pack            installation
 			}
-			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768)).Decode(&cmd) != nil {
+			if !oneJSON(w, r, 32768, &cmd) {
 				w.WriteHeader(400)
 				return
 			}

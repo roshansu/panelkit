@@ -170,7 +170,7 @@ func create(path string, data []byte) error {
 }
 func run(args []string) error {
 	if len(args) == 0 || args[0] == "--help" {
-		fmt.Println("PanelKit 1.0 | channel [BASE PUBLIC_KEY|on|off] | install [--no-path] | update | check-update | user NAME ROLE | init [--framework spring-boot|express|nestjs|nextjs|aspnet] [--database postgres|mysql|sqlserver|mongodb] | detect | preview | generate | prepare | serve [--oidc] [--generated] [--role viewer|editor|admin]")
+		fmt.Println("PanelKit 1.1 | channel [BASE PUBLIC_KEY|on|off] | install [--no-path] | update | check-update | user NAME ROLE | init [--framework spring-boot|express|nestjs|nextjs|aspnet] [--database postgres|mysql|sqlserver|mongodb] | detect | preview | generate | prepare | serve [--oidc] [--generated] [--role viewer|editor|admin]")
 		return nil
 	}
 	switch args[0] {

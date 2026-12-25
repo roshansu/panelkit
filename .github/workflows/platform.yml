@@ -2,12 +2,21 @@ name: Platform signing
 on:
   workflow_dispatch:
     inputs:
+      target:
+        type: choice
+        options: [windows, macos, both]
+        required: true
+      windows_provider:
+        type: choice
+        options: [azure, pfx]
+        required: true
       version:
         description: Signed channel version
         required: true
-        default: '1.0.0'
+        default: '1.1.0'
 permissions:
   contents: read
+  id-token: write
 jobs:
   sign:
     if: github.ref == 'refs/heads/main'
@@ -16,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON(inputs.target == 'both' && '["windows-latest","macos-26"]' || inputs.target == 'windows' && '["windows-latest"]' || '["macos-26"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -32,8 +41,34 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: node release/verify-platform.mjs "$VERSION"
-      - name: Authenticode sign and verify both architectures
-        if: runner.os == 'Windows'
+      - name: Azure federated login
+        if: runner.os == 'Windows' && inputs.windows_provider == 'azure'
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign both architectures in Azure
+        if: runner.os == 'Windows' && inputs.windows_provider == 'azure'
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERTIFICATE_PROFILE }}
+          files: ${{ github.workspace }}\channel\windows-amd64\panelkit.exe,${{ github.workspace }}\channel\windows-arm64\panelkit.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Verify Azure Authenticode signatures
+        if: runner.os == 'Windows' && inputs.windows_provider == 'azure'
+        shell: pwsh
+        run: |
+          foreach ($cpu in 'amd64','arm64') {
+            $signature=Get-AuthenticodeSignature "channel/windows-$cpu/panelkit.exe"
+            if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) { throw 'Invalid signature or timestamp' }
+          }
+      - name: Sign with an existing exportable certificate
+        if: runner.os == 'Windows' && inputs.windows_provider == 'pfx'
         shell: pwsh
         env:
           CERT: ${{ secrets.WINDOWS_PFX_BASE64 }}

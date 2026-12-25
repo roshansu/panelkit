@@ -2,12 +2,18 @@ name: Publish SDK
 on:
   workflow_dispatch:
     inputs:
+      operation:
+        required: true
+        type: choice
+        options: [verify, publish]
+        default: verify
       registry:
         required: true
         type: choice
         options: [npm, central, nuget]
 permissions:
   contents: read
+  id-token: write
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
@@ -31,10 +37,20 @@ jobs:
       - run: node sdk/assets.mjs
       - if: inputs.registry == 'npm'
         working-directory: sdk/javascript
-        run: npm publish --access public --ignore-scripts
+        run: npm publish --dry-run --access public --ignore-scripts
+      - if: inputs.registry == 'npm' && inputs.operation == 'publish'
+        working-directory: sdk/javascript
+        run: npm publish --access public --provenance --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - if: inputs.registry == 'central'
+      - if: inputs.registry == 'central' && inputs.operation == 'verify'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: inputs.registry == 'central' && inputs.operation == 'verify'
+        run: mvn -B -ntp -f sdk/java/pom.xml -Pcentral clean package
+      - if: inputs.registry == 'central' && inputs.operation == 'publish'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -44,8 +60,8 @@ jobs:
           server-password: CENTRAL_TOKEN
           gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
-      - if: inputs.registry == 'central'
-        run: mvn -B -f sdk/java/pom.xml -Pcentral clean deploy
+      - if: inputs.registry == 'central' && inputs.operation == 'publish'
+        run: mvn -B -ntp -f sdk/java/pom.xml -Pcentral clean deploy
         env:
           CENTRAL_USER: ${{ secrets.CENTRAL_USER }}
           CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
@@ -55,8 +71,15 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - if: inputs.registry == 'nuget'
+        run: dotnet pack sdk/dotnet -c Release -o artifacts
+      - if: inputs.registry == 'nuget' && inputs.operation == 'publish' && vars.NUGET_USER != ''
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - if: inputs.registry == 'nuget' && inputs.operation == 'publish'
         run: |
-          dotnet pack sdk/dotnet -c Release -o artifacts
+          test -n "$NUGET_API_KEY"
           dotnet nuget push artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}

@@ -28,6 +28,7 @@ type browserSession struct {
 	expires, idle time.Time
 }
 type authGate struct {
+	guard          *admission
 	store          *store
 	host, acl, acr string
 	oauth          oauth2.Config
@@ -101,7 +102,7 @@ func buildGate(ctx context.Context, c Config, s *store) (*authGate, error) {
 	if _, e = httpsURL(meta.JWKS); e != nil {
 		return nil, e
 	}
-	gate := &authGate{store: s, host: u.Host, acl: acl, acr: os.Getenv("PANELKIT_ACR"),
+	gate := &authGate{guard: newAdmission(), store: s, host: u.Host, acl: acl, acr: os.Getenv("PANELKIT_ACR"),
 		oauth:  oauth2.Config{ClientID: id, ClientSecret: secret, Endpoint: ep, Scopes: []string{oidc.ScopeOpenID}, RedirectURL: origin + "/oidc/callback"},
 		verify: provider.Verifier(&oidc.Config{ClientID: id}), key: oauth2.GenerateVerifier(),
 		pending: map[string]flow{}, active: map[string]browserSession{}, routes: map[string]http.Handler{}}
@@ -148,7 +149,7 @@ func (g *authGate) sweep(now time.Time) {
 	g.nextSweep = now.Add(time.Minute)
 }
 func (g *authGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
+	responsePolicy(w)
 	w.Header().Set("Strict-Transport-Security", "max-age=31536000")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Frame-Options", "DENY")
@@ -159,6 +160,16 @@ func (g *authGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if probe(w, r, g.store) {
 		return
+	}
+	if g.guard != nil {
+		select {
+		case g.guard.slots <- struct{}{}:
+			defer func() { <-g.guard.slots }()
+		default:
+			w.Header().Set("Retry-After", "1")
+			w.WriteHeader(503)
+			return
+		}
 	}
 	now := time.Now()
 	id := ""
@@ -189,6 +200,11 @@ func (g *authGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		if r.Method != "GET" || r.URL.Path != "/" {
 			w.WriteHeader(401)
+			return
+		}
+		if g.guard != nil && !g.guard.startLogin(now) {
+			w.Header().Set("Retry-After", "60")
+			w.WriteHeader(429)
 			return
 		}
 		state := oauth2.GenerateVerifier()

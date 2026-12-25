@@ -158,7 +158,11 @@ func handler(c Config, s *store, host, key string) http.Handler {
 				json.NewEncoder(w).Encode(rows)
 			case "POST", "PUT", "DELETE":
 				var rec row
-				err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2097152)).Decode(&rec)
+				var err error
+				if !oneJSON(w, r, 2097152, &rec) {
+					http.Error(w, "Invalid JSON", 400)
+					return
+				}
 				if r.Method != "POST" && (rec.ID == "" || m.Key == "" && uuid.Validate(rec.ID) != nil) {
 					err = errors.New("id")
 				}
@@ -194,7 +198,7 @@ func handler(c Config, s *store, host, key string) http.Handler {
 			w.WriteHeader(403)
 			return
 		}
-		w.Header().Set("Cache-Control", "no-store")
+		responsePolicy(w)
 		auditRequest(w, r, mux, c.Role)
 	})
 }

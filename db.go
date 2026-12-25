@@ -65,7 +65,8 @@ func connect(ctx context.Context, driver string) (*store, error) {
 		s.db, err = sql.Open(driver, uri)
 		if err == nil {
 			s.db.SetMaxOpenConns(24)
-			s.db.SetMaxIdleConns(6)
+			s.db.SetMaxIdleConns(24)
+			s.db.SetConnMaxIdleTime(2 * time.Minute)
 			s.db.SetConnMaxLifetime(30 * time.Minute)
 			err = s.db.PingContext(ctx)
 		}
