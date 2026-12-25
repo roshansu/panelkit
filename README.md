@@ -2,6 +2,12 @@
 
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
+## SDK packages
+
+- JavaScript uses `npm install @panelkiit/core@1.2.0` (two i’s in the npm scope).
+- .NET uses `dotnet add package PanelKit --version 1.2.0`.
+- Java uses `io.github.roshansu:panelkit-spring:1.2.0`.
+
 ## Install v1.2.0
 
 PanelKit is open source under the [MIT License](LICENSE). Git, Go and Node.js are unnecessary for the CLI. Review the installer before execution.

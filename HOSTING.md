@@ -23,8 +23,8 @@ The adapters enforce role and resource checks. The application must enforce obje
 Install the local npm archive and Express 5. TypeScript users should also install @types/express. Register your authenticated session or OIDC middleware before this router. The example assumes the application already supplies a verified req.user and an orders service.
 
 ```js
-import { Panel, Resource, Field } from '@panelkit/core'
-import { panelKit } from '@panelkit/core/express'
+import { Panel, Resource, Field } from '@panelkiit/core'
+import { panelKit } from '@panelkiit/core/express'
 
 const panel = Panel.make('postgres').resources(
   Resource.make('Orders').form(Field.make('Status'))
