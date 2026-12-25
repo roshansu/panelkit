@@ -1,0 +1,18 @@
+{
+  "id": "warehouse_flow",
+  "name": "Fulfillment monitor",
+  "publisher": "Example Warehouse",
+  "version": "1.0.0",
+  "category": "Logistics",
+  "info": "Track shipments by status and compare average order value.",
+  "widgets": [
+    {
+      "op": "bars",
+      "name": "Shipments by stage"
+    },
+    {
+      "op": "avg",
+      "name": "Mean order value"
+    }
+  ]
+}

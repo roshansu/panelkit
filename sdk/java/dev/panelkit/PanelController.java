@@ -97,10 +97,57 @@ public final class PanelController {
         for(String role:List.of("admin","editor","viewer"))if(req.isUserInRole(role))return role;
         res.setStatus(403);return null;
     }
+    private javax.sql.DataSource inboxDB;
+    public PanelController inbox(javax.sql.DataSource source){
+        inboxDB=Objects.requireNonNull(source);
+        return this;
+    }
+    @RequestMapping(value="/inbox",method={RequestMethod.GET,RequestMethod.POST})
+    public void inboxRequest(HttpServletRequest req,HttpServletResponse res)throws Exception{
+        if(authorize(req,res)==null)return;
+        if(inboxDB==null){res.setStatus(404);return;}
+        var owner=HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+            .digest(req.getUserPrincipal().getName().getBytes(StandardCharsets.UTF_8)));
+        if("GET".equals(req.getMethod())){
+            try(var db=inboxDB.getConnection();
+                var q=db.prepareStatement("SELECT revision,payload FROM _panelkit_inbox WHERE owner_id=?")){
+                q.setString(1,owner);
+                try(var r=q.executeQuery()){
+                    var data=mapper.createObjectNode().put("revision",0);
+                    if(r.next())data.put("revision",r.getLong(1)).put("payload",r.getString(2));
+                    res.setContentType("application/json");
+                    mapper.writeValue(res.getOutputStream(),data);
+                }
+            }
+            return;
+        }
+        byte[] raw=req.getInputStream().readNBytes(1048577);
+        if(raw.length>1048576){res.setStatus(413);return;}
+        long revision;
+        String payload;
+        try{
+            var doc=mapper.readTree(raw);
+            revision=doc.path("revision").asLong(-1);
+            payload=doc.path("payload").asText("");
+            var events=mapper.readTree(payload).path("events");
+            if(revision<0||!events.isArray()||events.size()>200){res.setStatus(400);return;}
+        }catch(IOException e){res.setStatus(400);return;}
+        String sql=revision==0?"INSERT INTO _panelkit_inbox(payload,owner_id,revision) VALUES(?,?,1)":
+            "UPDATE _panelkit_inbox SET payload=?,revision=revision+1 WHERE owner_id=? AND revision=?";
+        try(var db=inboxDB.getConnection();var q=db.prepareStatement(sql)){
+            q.setString(1,payload);q.setString(2,owner);
+            if(revision!=0)q.setLong(3,revision);
+            res.setStatus(q.executeUpdate()==1?204:409);
+        }catch(java.sql.SQLException e){
+            if(revision==0&&String.valueOf(e.getSQLState()).startsWith("23"))res.setStatus(409);
+            else throw e;
+        }
+    }
     @GetMapping({"","/"})
     public void page(HttpServletRequest req,HttpServletResponse res)throws IOException{
         String role=authorize(req,res);if(role==null)return;
         var page=config.deepCopy().put("native",true).put("role",role);
+        page.put("inboxDB",inboxDB!=null);
         page.put("account",UUID.nameUUIDFromBytes(req.getUserPrincipal().getName().getBytes(StandardCharsets.UTF_8)).toString());
         var resources=page.putArray("resources");
         var models=page.putObject("models");

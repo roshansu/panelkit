@@ -14,6 +14,20 @@ class PanelTest {
  RequestPostProcessor as(String role){return r->{r.setSecure(true);r.addHeader("Host","example.test");
  r.setUserPrincipal(()->"sam");r.addUserRole(role);
  r.setAttribute(CsrfToken.class.getName(),new DefaultCsrfToken("X-CSRF-TOKEN","_csrf","test"));return r;};}
+ @Test void inbox() throws Exception {
+ var source=new org.h2.jdbcx.JdbcDataSource();
+ source.setURL("jdbc:h2:mem:inbox;DB_CLOSE_DELAY=-1");
+ try(var db=source.getConnection();var stmt=db.createStatement()){
+   stmt.execute("CREATE TABLE _panelkit_inbox(owner_id VARCHAR(64) PRIMARY KEY, revision BIGINT NOT NULL, payload TEXT NOT NULL)");
+ }
+ var panel=Panel.make("postgres").resources(Panel.Resource.make("Orders").form(Panel.Field.make("Title")));
+ var mvc=MockMvcBuilders.standaloneSetup(new PanelController(panel,base,(r,n,b)->null).inbox(source)).build();
+ var url="/admin/inbox";
+ String body=new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(Map.of("revision",0,"payload","{\"events\":[]}"));
+ for(int code:List.of(204,409))
+   mvc.perform(post(url).with(as("viewer")).header("Origin",base).header("X-PanelKit","1").contentType("application/json").content(body)).andExpect(status().is(code));
+ mvc.perform(get(url).with(as("viewer"))).andExpect(jsonPath("$.revision").value(1));
+ }
  @Test void run() throws Exception {
  var panel=Panel.make("postgres").resources(Panel.Resource.make("Orders").form(Panel.Field.make("Title")));
  var h=new PanelController(panel,base,(req,resource,body)->List.of(Map.of("id","1","values",List.of("Draft"))));

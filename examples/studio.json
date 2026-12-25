@@ -1,6 +1,6 @@
 {
   "database": "postgres",
-  "framework": "PanelKit 0.7",
+  "framework": "PanelKit 0.8",
   "theme": {
     "brand": "PanelKit",
     "accent": "#5146cd",

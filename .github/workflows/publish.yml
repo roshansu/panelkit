@@ -1,0 +1,63 @@
+name: Publish SDK
+on:
+  workflow_dispatch:
+    inputs:
+      registry:
+        required: true
+        type: choice
+        options: [npm, central, nuget]
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.PANELKIT_PUBLIC_TERMS == 'approved'
+    runs-on: ubuntu-latest
+    environment: sdk-publishing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require updated terms
+        run: |
+          test -s LICENSE
+          if grep -qi 'PanelKit is proprietary' LICENSE || grep -q UNLICENSED sdk/javascript/package.json || grep -q '<name>Proprietary</name>' sdk/java/pom.xml; then
+            echo "Replace provisional terms and SDK metadata before public publishing"
+            exit 1
+          fi
+          cp LICENSE sdk/javascript/LICENSE
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: node sdk/assets.mjs
+      - if: inputs.registry == 'npm'
+        working-directory: sdk/javascript
+        run: npm publish --access public --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - if: inputs.registry == 'central'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          server-id: central
+          server-username: CENTRAL_USER
+          server-password: CENTRAL_TOKEN
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+      - if: inputs.registry == 'central'
+        run: mvn -B -f sdk/java/pom.xml -Pcentral clean deploy
+        env:
+          CENTRAL_USER: ${{ secrets.CENTRAL_USER }}
+          CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+      - if: inputs.registry == 'nuget'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - if: inputs.registry == 'nuget'
+        run: |
+          dotnet pack sdk/dotnet -c Release -o artifacts
+          dotnet nuget push artifacts/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}

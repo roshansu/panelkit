@@ -28,6 +28,11 @@ export interface RuntimePlugin {
 }
 export function panelKit(options: {
   panel: Panel;
+  inbox?: {
+    findUnique(args:{where:{owner:string},select:{revision:true,payload:true}}):PromiseLike<{revision:number,payload:string}|null>;
+    create(args:{data:{owner:string,revision:number,payload:string}}):PromiseLike<unknown>;
+    updateMany(args:{where:{owner:string,revision:number},data:{revision:number,payload:string}}):PromiseLike<{count:number}>;
+  };
   origin: string;
   identity: (request: Request) => MaybePromise<Identity | null | undefined>;
   handle: (

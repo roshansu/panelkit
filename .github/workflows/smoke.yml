@@ -12,15 +12,22 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      PANELKIT_NO_PATH: '1'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: channel
           persist-credentials: false
-      - name: Run universal installer
-        shell: bash
+      - name: Install from public HTTPS on Unix
+        if: runner.os != 'Windows'
         run: |
-          export PANELKIT_NO_PATH=1
-          ./install.cmd
-          test "$("$HOME/.panelkit/bin/panelkit" version)" = "0.7.0"
-
+          sh ./install.sh
+          test "$("$HOME/.panelkit/bin/panelkit" version)" = "0.8.0"
+          "$HOME/.panelkit/bin/panelkit" check-update
+      - name: Install from public HTTPS on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./install.ps1
+          if ((& "$HOME/.panelkit/bin/panelkit.exe" version) -ne '0.8.0') { throw 'Unexpected version' }
+          & "$HOME/.panelkit/bin/panelkit.exe" check-update

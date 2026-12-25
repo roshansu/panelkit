@@ -112,7 +112,7 @@ func configureInstall(path string) error {
 	if c.Base == "" {
 		return nil
 	}
-	if c.Base == privateChannel {
+	if c.Base == privateChannel || c.Base == "https://raw.githubusercontent.com/roshansu/panelkit/channel" {
 		local := c
 		local.Base = filepath.Dir(filepath.Dir(path))
 		if _, e := signedAsset(local, "release", 65536); e != nil {

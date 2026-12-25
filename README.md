@@ -2,21 +2,26 @@
 
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
-## Install v0.7.0
+## Install v0.8.0
 
-With authenticated Git access to this private repository, run the following in PowerShell 7+, Bash or zsh.
+PanelKit is proprietary. See [terms](LICENSE) before use. Git, Go and Node.js are unnecessary for the CLI. Review the installer before execution.
 
-```sh
-git clone --depth 1 --branch channel https://github.com/roshansu/panelkit.git panelkit-install && ./panelkit-install/install.cmd
-```
+Windows PowerShell
 
-Alternatively, extract the [universal release ZIP](https://github.com/roshansu/panelkit/releases/tag/v0.7.0) and run `./install.cmd` from the extracted directory. Open studio.html for an interactive offline demo.
+    irm https://raw.githubusercontent.com/roshansu/panelkit/main/install.ps1 | iex
 
+macOS or Linux
+
+    curl -fsSL https://raw.githubusercontent.com/roshansu/panelkit/main/install.sh | sh
+
+Open a new terminal and run panelkit version. Alternatively extract the [universal ZIP](https://github.com/roshansu/panelkit/releases/tag/v0.8.0) and run ./install.cmd. Open studio.html for an offline demo.
+
+- [Third-party plugins, database inbox and SDK publishing](V08.md)
 - [Marketplace, inbox, updates and release maintenance](V07.md)
 - [Automatic ORM controllers, design studio and widget packs](V06.md)
 - [Native integrations, callbacks and authentication](HOSTING.md)
 
-The guides below cover earlier features. See V07.md for current installation and persistence behavior.
+The guides below cover earlier features. See V08.md for current installation and persistence behavior.
 
 ## v0.5 hosting compatibility
 

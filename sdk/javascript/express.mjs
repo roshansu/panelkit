@@ -7,7 +7,7 @@ const template = readFileSync(
 );
 const valid = /^[A-Za-z][A-Za-z0-9_]{0,47}$/;
 const roles = ["admin", "editor", "viewer"];
-export function panelKit({ panel, origin, identity, handle }) {
+export function panelKit({ panel, origin, identity, handle, inbox }) {
   if (
     !origin ||
     new URL(origin).origin !== origin ||
@@ -95,6 +95,25 @@ export function panelKit({ panel, origin, identity, handle }) {
     [...plugins.values()]
       .flat()
       .filter((a) => a.resource === resource && a.roles.includes(role));
+  if (inbox) router.all("/inbox", express.json({limit:"1mb"}), async(req,res)=>{
+    const owner = createHash("sha256").update(String(res.locals.pk.id)).digest("hex");
+    if(req.method==="GET") return res.json(await inbox.findUnique({
+      where:{owner},select:{revision:true,payload:true}
+    }) || {revision:0,payload:null});
+    if(req.method!=="POST") return res.sendStatus(405);
+    const {revision,payload}=req.body||{};
+    if(typeof payload!=="string" || !Number.isSafeInteger(revision)||revision<0) return res.sendStatus(400);
+    try {
+      const {events}=JSON.parse(payload);
+      if(!Array.isArray(events)||events.length>200) return res.sendStatus(400);
+    }catch{return res.sendStatus(400)}
+    if(!revision){
+      try{await inbox.create({data:{owner,revision:1,payload}})}
+      catch(e){if(e.code==="P2002")return res.sendStatus(409);throw e}
+    }else if(!(await inbox.updateMany({where:{owner,revision},data:{revision:revision+1,payload}})).count)
+      return res.sendStatus(409);
+    res.sendStatus(204);
+  });
   router.get("/", (req, res) => {
     const { role } = res.locals.pk;
     const resources = config.resources.filter((r) =>
@@ -124,7 +143,7 @@ export function panelKit({ panel, origin, identity, handle }) {
     const json = JSON.stringify({
       ...config,
       role,
-      native: true,
+      native: true, inboxDB: !!inbox,
       account: createHash("sha256")
         .update(String(res.locals.pk.id))
         .digest("hex"),

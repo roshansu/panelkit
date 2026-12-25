@@ -10,6 +10,7 @@ const storageID =
 function emptyProfile() {
   return { events: [], installed: {} };
 }
+let imported = [];
 let profile = emptyProfile(),
   queue = Promise.resolve(),
   remotePacks = [],
@@ -35,12 +36,25 @@ async function profileFetch(path, cmd) {
   if (!response.ok) throw Error("Service unavailable");
   return response.status === 204 ? null : response.json();
 }
+async function nativeInbox(body) {
+  const headers = {"X-PanelKit":"1","Content-Type":"application/json"};
+  if(cfg.csrf) headers[cfg.csrf.header]=cfg.csrf.value;
+  const res=await fetch("/admin/inbox",{headers,method:body?"POST":"GET",
+    body:body && JSON.stringify(body),cache:"no-store",redirect:"error",credentials:"same-origin"});
+  if(!res.ok) throw Error("Inbox unavailable");
+  return body ? null : res.json();
+}
 function syncProfile(cmd) {
   queue = queue
     .then(async () => {
       if (hosted) profile = await profileFetch("profile", cmd);
       else {
-        try {
+        let snapshot;
+        if(live && cfg.inboxDB){
+          snapshot=await nativeInbox();
+          profile=snapshot.payload ? JSON.parse(snapshot.payload) : emptyProfile();
+          profile.installed=JSON.parse(localStorage.getItem(storageID+":plugins") || "{}");
+        } else try {
           profile = JSON.parse(localStorage.getItem(storageID)) || profile;
         } catch {}
         if (cmd) {
@@ -71,7 +85,10 @@ function syncProfile(cmd) {
             profile.events = profile.events.filter(
               (entry) => cmd.id !== "*" && entry.id !== cmd.id,
             );
-          localStorage.setItem(storageID, JSON.stringify(profile));
+          if(snapshot){
+            await nativeInbox({revision:snapshot.revision,payload:JSON.stringify({events:profile.events})});
+            localStorage.setItem(storageID+":plugins",JSON.stringify(profile.installed));
+          }else localStorage.setItem(storageID, JSON.stringify(profile));
         }
       }
       profile.installed ??= {};
@@ -150,7 +167,7 @@ function validPack(p) {
     p.widgets.every(
       (w) =>
         typeof w.name === "string" &&
-        w.name.length <= 55 &&
+        w.name.trim() && w.name.length <= 55 &&
         catalog.some((c) => c.op === w.op),
     )
   );
@@ -176,12 +193,32 @@ async function marketplace() {
     "p",
     hosted ? "Checking signed registry…" : "Bundled catalog",
   );
+  const upload=el(tools,"input");
+  upload.type="file";upload.accept=".json";upload.hidden=true;
+  button(tools,"Import plugin",()=>upload.click());
+  upload.onchange=async()=>{
+    const file=upload.files[0];upload.value="";
+    if(!file)return;
+    try{
+      if(file.size>32768)throw Error();
+      const raw=JSON.parse(await file.text());
+      if(!validPack(raw)||raw.name.length>80||
+        [...builtins,...remotePacks].some(p=>p.id===raw.id) ||
+        Object.keys(raw).some(k=>!["id","name","version","publisher","category","info","widgets"].includes(k))||
+        raw.widgets.some(w=>Object.keys(w).some(k=>!["op","name"].includes(k))))throw Error();
+      const pack={...raw,publisher:"Local · "+raw.publisher};
+      if(pack.publisher.length>160)throw Error();
+      imported=imported.filter(p=>p.id!==pack.id).concat(pack);
+      mine=false;installed.classList.remove("active");category.value="";query.value=pack.name;
+      draw();toast("Review this third-party package before installing.");
+    }catch{toast("Invalid plugin, duplicate catalog ID or unsupported widget.");}
+  };
   const grid = el(form, "div");
   grid.className = "market";
   function draw() {
     grid.replaceChildren();
     const all = new Map();
-    for (const p of [...builtins, ...remotePacks])
+    for (const p of [...builtins, ...remotePacks, ...imported.filter(x=>![...builtins,...remotePacks].some(y=>y.id===x.id))])
       if (
         validPack(p) &&
         (!all.has(p.id) ||
@@ -288,7 +325,7 @@ $("#market").hidden = role !== "admin";
 $("#market").onclick = marketplace;
 $("#alerts").onclick = inbox;
 syncProfile();
-if (hosted)
+if (hosted || (live && cfg.inboxDB))
   setInterval(() => {
     if (!document.hidden) syncProfile();
   }, 30000);

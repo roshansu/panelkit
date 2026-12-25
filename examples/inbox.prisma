@@ -1,0 +1,8 @@
+// PostgreSQL. Use a connector-appropriate large string type on other providers.
+model PanelKitInbox {
+  owner    String @id @map("owner_id") @db.VarChar(64)
+  revision Int
+  payload  String @db.Text
+
+  @@map("_panelkit_inbox")
+}

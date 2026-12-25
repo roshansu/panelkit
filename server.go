@@ -52,6 +52,7 @@ func serve(prepare bool, args []string) error {
 	if c.Role != "admin" && c.Role != "editor" && c.Role != "viewer" {
 		return errors.New("unknown role")
 	}
+
 	if prepare {
 		for _, r := range c.Resources {
 			if c.Models[r.Name].Key != "" {
@@ -66,6 +67,9 @@ func serve(prepare bool, args []string) error {
 		return err
 	}
 	defer s.close()
+	if err = s.prepareInbox(ctx); err != nil {
+		return fmt.Errorf("prepare inbox (or set PANELKIT_INBOX=file): %w", err)
+	}
 	if prepare {
 		for _, r := range c.Resources {
 			if err = s.write(ctx, r, "prepare", row{}); err != nil {
@@ -105,7 +109,7 @@ func serve(prepare bool, args []string) error {
 }
 func handler(c Config, s *store, host, key string) http.Handler {
 	mux := http.NewServeMux()
-	personal(mux, key, c.Role)
+	personal(mux, key, c.Role, s)
 	visible := c
 	visible.Resources = []Resource{}
 	visible.Models = map[string]Model{}

@@ -94,7 +94,7 @@ func (p *profile) add(msg string) {
 		p.Events = p.Events[:200]
 	}
 }
-func personal(mux *http.ServeMux, key, role string) {
+func personal(mux *http.ServeMux, key, role string, s *store) {
 	mux.HandleFunc("/_panel/profile", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+key {
 			w.WriteHeader(403)
@@ -109,7 +109,7 @@ func personal(mux *http.ServeMux, key, role string) {
 		path := profileFile(actor)
 		profileMu.Lock()
 		defer profileMu.Unlock()
-		p, e := readProfile(path)
+		p, rev, e := s.loadInbox(r.Context(), path)
 		if e != nil {
 			http.Error(w, "Cannot read profile", 500)
 			return
@@ -173,7 +173,11 @@ func personal(mux *http.ServeMux, key, role string) {
 				w.WriteHeader(400)
 				return
 			}
-			if e = privateWrite(path, p); e != nil {
+			if e = s.saveInbox(r.Context(), path, p, rev); e != nil {
+				if e == errConflict {
+					w.WriteHeader(409)
+					return
+				}
 				http.Error(w, "Cannot persist profile", 500)
 				return
 			}

@@ -61,6 +61,54 @@ public sealed class PanelHost {
         lock(gate)return plugins.SelectMany(p=>p.Value.Where(a=>a.Resource==name&&(role=="admin"||role=="editor"&&a.Editors))
             .Select(a=>(Key:p.Key+"_"+a.Key,Value:a))).ToDictionary(p=>p.Key,p=>p.Value);
     }
+    private Func<System.Data.Common.DbConnection> inboxSource;
+    public PanelHost Inbox(Func<System.Data.Common.DbConnection> source){
+        inboxSource=source??throw new ArgumentNullException(nameof(source));
+        return this;
+    }
+    private async Task InboxRequest(HttpContext ctx){
+        var res=ctx.Response;
+        if(inboxSource==null){res.StatusCode=404;return;}
+        var owner=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+            ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity.Name))).ToLowerInvariant();
+        await using var db=inboxSource();
+        await db.OpenAsync(ctx.RequestAborted);
+        await using var cmd=db.CreateCommand();
+        void Param(string name,object value){
+            var p=cmd.CreateParameter();p.ParameterName=name;p.Value=value;cmd.Parameters.Add(p);
+        }
+        Param("@owner",owner);
+        if(ctx.Request.Method=="GET"){
+            cmd.CommandText="SELECT revision,payload FROM _panelkit_inbox WHERE owner_id=@owner";
+            await using var reader=await cmd.ExecuteReaderAsync();
+            bool found=await reader.ReadAsync();
+            await res.WriteAsJsonAsync(new {revision=found?reader.GetInt64(0):0,payload=found?reader.GetString(1):null});
+            return;
+        }
+        using var data=new MemoryStream();
+        var buffer=new byte[8192];
+        int count;
+        while((count=await ctx.Request.Body.ReadAsync(buffer))>0){
+            if(data.Length+count>1048576){res.StatusCode=413;return;}
+            data.Write(buffer,0,count);
+        }
+        long rev;
+        try{
+            using var doc=JsonDocument.Parse(data.ToArray());
+            var obj=doc.RootElement;
+            if(obj.ValueKind!=JsonValueKind.Object||!obj.TryGetProperty("revision",out var number)||
+                number.ValueKind!=JsonValueKind.Number||!number.TryGetInt64(out rev)||rev<0||
+                !obj.TryGetProperty("payload",out var payload)||payload.ValueKind!=JsonValueKind.String||
+                JsonNode.Parse(payload.GetString()) is not JsonObject content||
+                content["events"] is not JsonArray events||events.Count>200){res.StatusCode=400;return;}
+            Param("@payload",payload.GetString());
+        }catch(JsonException){res.StatusCode=400;return;}
+        cmd.CommandText=rev==0?"INSERT INTO _panelkit_inbox(owner_id,payload,revision) VALUES(@owner,@payload,1)":
+            "UPDATE _panelkit_inbox SET payload=@payload,revision=revision+1 WHERE owner_id=@owner AND revision=@rev";
+        if(rev!=0)Param("@rev",rev);
+        try{res.StatusCode=await cmd.ExecuteNonQueryAsync()==1?204:409;}
+        catch(System.Data.Common.DbException ex) when(rev==0&&ex.SqlState?.StartsWith("23")==true){res.StatusCode=409;}
+    }
     internal async Task Dispatch(HttpContext ctx){
         var req=ctx.Request;var res=ctx.Response;
         res.Headers["Cache-Control"]="no-store";
@@ -80,10 +128,13 @@ public sealed class PanelHost {
         if(role==null){res.StatusCode=403;return;}
         bool visible(JsonNode m)=>m!=null&&(m["roles"] is not JsonArray roles||roles.Count==0||roles.Any(v=>v.ToString()==role));
         bool editable(JsonNode m)=>role!="viewer"&&(m["key"]==null||(m["writable"]?.GetValue<bool>()==true&&config["database"].ToString()!="mongodb"));
+        if(req.Path.Value?.TrimEnd('/').Equals("/admin/inbox",StringComparison.OrdinalIgnoreCase)==true){
+            await InboxRequest(ctx);return;
+        }
         var resource=req.RouteValues["resource"]?.ToString();
         if(resource==null){
             var page=config.DeepClone();
-            page["native"]=true;page["account"]=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity.Name)));page["role"]=role;
+            page["native"]=true;page["inboxDB"]=inboxSource!=null;page["account"]=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity.Name)));page["role"]=role;
             var models=page["models"].AsObject();
             var resources=page["resources"].AsArray();
             foreach(var r in resources.ToArray()){
@@ -124,6 +175,7 @@ public static class PanelEndpoints {
         if(string.IsNullOrWhiteSpace(policy))throw new ArgumentException("Named authorization policy required");
         var group=endpoints.MapGroup("/admin").RequireAuthorization(policy);
         group.MapGet("/",host.Dispatch);
+        group.MapMethods("/inbox",new[]{"GET","POST"},host.Dispatch);
         group.MapMethods("/api/{resource}",new[]{"GET","POST","PUT","DELETE"},host.Dispatch);
         group.MapPost("/api/{resource}/actions/{callback}",host.Dispatch);
     }
