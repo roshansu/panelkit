@@ -26,6 +26,7 @@ class HibernateCrudTest {
   var config=new org.hibernate.cfg.Configuration().addAnnotatedClass(Purchase.class);
   if(driver.equals("mongodb")){
    config.setProperty("hibernate.dialect","MongoDB");
+   config.setProperty("com.mongodb.hibernate.semantics.nulls","MQL");
   }else{
    config.setProperty("hibernate.connection.username",System.getenv().getOrDefault("DB_USER","sa"));
    config.setProperty("hibernate.connection.password",System.getenv().getOrDefault("DB_PASS",""));
