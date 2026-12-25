@@ -359,7 +359,7 @@ function upload(files){
  }
 }
 //view
-<UI.Widget><p>PNG, JPEG or WebP under 5 MB</p><UI.MediaManager items={items} onUpload={p.allowUpload?upload:undefined} onRemove={p.allowRemove?item=>{set(items.filter(x=>x!==item));pick("")}:undefined} onSelect={item=>pick(item.name)}/><output>{selected}</output></UI.Widget>`,
+<UI.Widget><style>{".sample input[type=file]{display:block;width:100%;max-width:100%;margin:10px 0}.sample .pk-gallery article{grid-template-columns:minmax(0,1fr)}"}</style><p>PNG, JPEG or WebP under 5 MB</p><UI.MediaManager items={items} onUpload={p.allowUpload?upload:undefined} onRemove={p.allowRemove?item=>{set(items.filter(x=>x!==item));pick("")}:undefined} onSelect={item=>pick(item.name)}/><output>{selected}</output></UI.Widget>`,
 );
 group = "Hooks";
 add(
