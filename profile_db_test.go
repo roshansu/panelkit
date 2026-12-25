@@ -40,6 +40,10 @@ func TestInboxDatabase(t *testing.T) {
 	if e != nil || rev != 1 || len(p.Events) != 1 || p.Events[0].Message != "new order" {
 		t.Fatal(e, p)
 	}
+	isolated, zero, e := other.loadInbox(ctx, profileFile("another-account"))
+	if e != nil || zero != 0 || len(isolated.Events) != 0 {
+		t.Fatal("account isolation failed", e)
+	}
 	p.Events[0].Read = true
 	if e = other.saveInbox(ctx, path, p, rev); e != nil {
 		t.Fatal(e)

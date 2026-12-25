@@ -1,0 +1,52 @@
+name: Database integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['**.go', 'go.*', '.github/workflows/database.yml']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        driver: [postgres, mysql, sqlserver, mongodb]
+    env:
+      PANELKIT_TEST_DRIVER: ${{ matrix.driver }}
+      PANELKIT_TEST_INBOX: ${{ matrix.driver }}
+      PANELKIT_MONGO_DB: panelkit_test
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Start disposable database on loopback
+        run: |
+          pass="Pk9_$(openssl rand -hex 16)"
+          echo "::add-mask::$pass"
+          case "$PANELKIT_TEST_DRIVER" in
+            postgres)
+              docker run -d --name db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$pass" postgres:17
+              dsn="postgres://postgres:$pass@127.0.0.1:5432/postgres?sslmode=disable" ;;
+            mysql)
+              docker run -d --name db -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD="$pass" -e MYSQL_DATABASE=panelkit -e MYSQL_USER=panelkit -e MYSQL_PASSWORD="$pass" mysql:8.4
+              dsn="panelkit:$pass@tcp(127.0.0.1:3306)/panelkit?charset=utf8mb4" ;;
+            sqlserver)
+              docker run -d --name db -p 127.0.0.1:1433:1433 -e ACCEPT_EULA=Y -e MSSQL_PID=Developer -e MSSQL_SA_PASSWORD="$pass" mcr.microsoft.com/mssql/server:2022-latest
+              dsn="sqlserver://sa:$pass@127.0.0.1:1433?database=tempdb&encrypt=disable" ;;
+            mongodb)
+              docker run -d --name db -p 127.0.0.1:27017:27017 mongo:8
+              dsn="mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=3000" ;;
+          esac
+          echo "PANELKIT_DSN=$dsn" >> "$GITHUB_ENV"
+      - name: Verify CRUD, persistence, concurrent writes and user isolation
+        run: |
+          go test -run '^TestDatabaseReady$' -count=1 -timeout 3m .
+          go test -count=1 -timeout 3m -v ./...
+      - if: always()
+        run: docker rm -f db || true
