@@ -11,7 +11,11 @@ $platform='windows-'+$cpu.ToLowerInvariant()
 try {
   $dir=New-Item -ItemType Directory -Path (Join-Path $work $platform) -Force
   $bin=Join-Path $dir.FullName 'panelkit.exe'
-  Invoke-WebRequest -UseBasicParsing -Uri "https://raw.githubusercontent.com/roshansu/panelkit/d50b8fb55c864bb0574e99662ada4abc154e829b/$platform/panelkit.exe" -OutFile $bin
+  try {
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Uri "https://raw.githubusercontent.com/roshansu/panelkit/d50b8fb55c864bb0574e99662ada4abc154e829b/$platform/panelkit.exe" -OutFile $bin
+  } catch {
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Headers @{Accept='application/vnd.github.raw+json'} -Uri "https://api.github.com/repos/roshansu/panelkit/contents/$platform/panelkit.exe?ref=d50b8fb55c864bb0574e99662ada4abc154e829b" -OutFile $bin
+  }
   if ((Get-FileHash -LiteralPath $bin -Algorithm SHA256).Hash -ne $expected) { throw 'Digest mismatch. Retry with the latest installer.' }
   [IO.File]::WriteAllBytes((Join-Path $work 'panelkit-channel.json'),[Convert]::FromBase64String('eyJiYXNlIjoiaHR0cHM6Ly9yYXcuZ2l0aHVidXNlcmNvbnRlbnQuY29tL3Jvc2hhbnN1L3BhbmVsa2l0L2NoYW5uZWwiLCJrZXkiOiJCRHNPVXd2cWVVQ0RiKytkVVdiNTIzczk4akdzM0M4aXZzTjYzZkI0UE5rPSIsImF1dG8iOnRydWV9'))
   [IO.File]::WriteAllBytes((Join-Path $work 'release.json'),[Convert]::FromBase64String('eyJ2ZXJzaW9uIjoiMS4wLjAiLCJiaW5hcmllcyI6eyJ3aW5kb3dzLWFtZDY0IjoiOTY3ZWZkYTNlMGIzMDVkZGI0MGZjYzYyMDFlZWJhZDE2OWM3MzY2MGI0MzY2NDFkMjIxMzU2MDYwMWY2ZGIzYyIsIndpbmRvd3MtYXJtNjQiOiI3OTcyMzhmZWJhMTU2ZTY3MWJiOGMxNjAwNWVhM2RjOGI1YTllMWEyMWE0M2ExOGRlYzM4NDY0MGMzZjRhZjE5IiwiZGFyd2luLWFtZDY0IjoiYjJhNTE2YjIwMzFiMmIwN2M3ODQxNzNjYzMzNmI3MmEzNWM1ZjM0ODkxMzY0Y2UwY2EyYTRkOTJkZmU3NmRiYSIsImRhcndpbi1hcm02NCI6Ijg4NGEzODFjYTUxYzRmZjZhNjE0NjdkN2M3YzdhOWQyODUyNWQ2NjJhNWIwY2M4ZjEyZWJiYzkxNTc1MzRjNzgiLCJsaW51eC1hbWQ2NCI6ImU4ZDYwMjM0MDQwNmY1ZmI1NjM5Y2QwNGQyOWFkODc3NTM4Mzk3NzFhMDk0ZmE4ZTYwMTI2YWMxZWUwZWUwZjkiLCJsaW51eC1hcm02NCI6IjEwZTJmZDI2MjRlMGM1NTZmOWIzMjdmOWNiYTNlMzZkN2FkOGJiZWMzNjFjNWM4NmUyMjk4Mjk1ZDE2ZjJjZWYifX0='))

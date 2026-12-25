@@ -23,7 +23,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/$platform"
 bin="$work/$platform/panelkit"
-curl -fsSL --proto '=https' --retry 3 "https://raw.githubusercontent.com/roshansu/panelkit/d50b8fb55c864bb0574e99662ada4abc154e829b/$platform/panelkit" -o "$bin"
+if ! curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 "https://raw.githubusercontent.com/roshansu/panelkit/d50b8fb55c864bb0574e99662ada4abc154e829b/$platform/panelkit" -o "$bin"; then
+  curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repos/roshansu/panelkit/contents/$platform/panelkit?ref=d50b8fb55c864bb0574e99662ada4abc154e829b" -o "$bin"
+fi
 if command -v sha256sum >/dev/null; then actual=$(sha256sum "$bin"); else actual=$(shasum -a 256 "$bin"); fi
 [ "${actual%% *}" = "$expected" ] || { echo 'Digest mismatch. Retry with the latest installer.' >&2; exit 1; }
 decode() { if [ "$os" = darwin ]; then base64 -D; else base64 -d; fi; }

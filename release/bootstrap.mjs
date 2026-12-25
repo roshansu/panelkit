@@ -32,7 +32,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/$platform"
 bin="$work/$platform/panelkit"
-curl -fsSL --proto '=https' --retry 3 "${pinned}/$platform/panelkit" -o "$bin"
+if ! curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 "${pinned}/$platform/panelkit" -o "$bin"; then
+  curl -fsSL --proto '=https' --connect-timeout 12 --max-time 120 --retry 2 -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repos/roshansu/panelkit/contents/$platform/panelkit?ref=${commit}" -o "$bin"
+fi
 if command -v sha256sum >/dev/null; then actual=$(sha256sum "$bin"); else actual=$(shasum -a 256 "$bin"); fi
 [ "\${actual%% *}" = "$expected" ] || { echo 'Digest mismatch. Retry with the latest installer.' >&2; exit 1; }
 decode() { if [ "$os" = darwin ]; then base64 -D; else base64 -d; fi; }
@@ -54,7 +56,11 @@ $platform='windows-'+$cpu.ToLowerInvariant()
 try {
   $dir=New-Item -ItemType Directory -Path (Join-Path $work $platform) -Force
   $bin=Join-Path $dir.FullName 'panelkit.exe'
-  Invoke-WebRequest -UseBasicParsing -Uri "${pinned}/$platform/panelkit.exe" -OutFile $bin
+  try {
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Uri "${pinned}/$platform/panelkit.exe" -OutFile $bin
+  } catch {
+    Invoke-WebRequest -UseBasicParsing -TimeoutSec 120 -Headers @{Accept='application/vnd.github.raw+json'} -Uri "https://api.github.com/repos/roshansu/panelkit/contents/$platform/panelkit.exe?ref=${commit}" -OutFile $bin
+  }
   if ((Get-FileHash -LiteralPath $bin -Algorithm SHA256).Hash -ne $expected) { throw 'Digest mismatch. Retry with the latest installer.' }
 ${metadata.map(n=>"  [IO.File]::WriteAllBytes((Join-Path $work '"+n+"'),[Convert]::FromBase64String('"+encode(n)+"'))").join("\n")}
   & $bin install
