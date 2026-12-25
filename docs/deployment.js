@@ -27,7 +27,7 @@ function deployment(){
  const engine=Object.hasOwn(engines,choice)?choice:'postgres'
  const db=engines[engine], key=hostFor(lang), host=hosts[key], mongo=engine==='mongodb'
  const options=Object.entries(engines).map(([id,e])=>'<a href="#deployment/'+lang+'/'+id+'" '+(id===engine?'aria-current="true"':'')+'>'+e.title+'</a>').join('')
- const build={express:'npm ci\nnpx --no-install prisma generate --schema '+engine+'.prisma',spring:'mvn package',aspnet:'dotnet publish -c Release -o publish'}[key]
+ const build={express:'npm ci --include=dev\nnpm audit --audit-level=high\nnpx --no-install prisma generate --schema '+engine+'.prisma\nnpm prune --omit=dev --ignore-scripts',spring:'mvn package',aspnet:'dotnet publish -c Release -o publish'}[key]
  const start={express:'/usr/bin/node server.mjs',spring:'/usr/bin/java -jar target/orders-1.0.0.jar',aspnet:'/usr/bin/dotnet publish/Orders.dll'}[key]
  const credentials=key==='spring'&&!mongo?'\nDB_USER=orders_app\nDB_PASS=REPLACE':''
  const binding='ENGINE='+engine+'\nORIGIN=https://orders.example.org:8443\nKEY_DIR=/etc/panelkit/keys\nDATABASE_URL="'+(db.uri||db[key])+'"'+credentials

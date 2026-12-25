@@ -13,8 +13,10 @@ for pass in 1 2; do
 done
 case "$MATRIX_ORM" in
   express)
-    npm ci --no-audit
+    npm ci --include=dev --no-audit
+    npm audit --audit-level=high
     npx --no-install prisma generate --schema "$ENGINE.prisma"
+    npm prune --omit=dev --ignore-scripts --no-audit
     ;;
   spring)
     export DATABASE_URL="$MATRIX_JDBC"
