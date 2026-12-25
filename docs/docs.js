@@ -14,6 +14,7 @@ const pages={
  spring:['CRUD tutorials','Spring Boot','Layers','Build an authenticated order manager with Hibernate and H2.'],
  aspnet:['CRUD tutorials','ASP.NET Core','Database','Manage orders with Entity Framework Core and SQLite.'],
  deployment:['Deployment','Production setup','ShieldCheck','Deploy a database-backed Orders panel with mutual TLS and staff roles.'],
+ react:['Building panels','React SDK','Layers','Load a page of data into a custom React admin and keep rendering costs bounded.'],
  resources:['Building panels','Resources','Box','Group records into resources with a name and a set of fields.'],
  forms:['Building panels','Forms & fields','FileText','Choose input types and constrain the values people can enter.'],
  relationships:['Building panels','Relationships','Link2','Let each invoice point to a customer.'],
@@ -45,6 +46,37 @@ const snippets={
  widgets:['.widget("Revenue", "sum", "Amount")','The widget displays a label and sums the numeric Amount field. Draft invoices count toward the total too.','Add an invoice with an amount of 25 and check the change in the total. For cash collected, filter paid invoices in your backend.']
 }
 function article(){
+ if(slug==='react')return h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.6.0')+
+ h('Serve the data')+p('Mount this Express handler after authentication and product read authorization. The example assumes a PostgreSQL pool and a products table with id and name. Pages start at zero.')+code(`app.get('/api/products', async (req,res,next) => {
+  const page = Number(req.query.page ?? 0)
+  const size = Number(req.query.size ?? 50)
+  if (!Number.isSafeInteger(page) || page < 0 || page > 1000000 ||
+      !Number.isInteger(size) || size < 1 || size > 100)
+    return res.sendStatus(400)
+  try {
+    const {rows} = await pool.query(
+      'select id,name from products order by id desc limit $1 offset $2',
+      [size,page*size])
+    const count = await pool.query('select count(*) as n from products')
+    res.json({rows,total:Number(count.rows[0].n)})
+  } catch (error) { next(error) }
+})`,'server.mjs')+
+ h('Render the catalog')+p('Render Catalog in your app. VirtualList mounts the visible rows and a small buffer. Supply fixed pixel heights. Pagination uses the server total.')+code(`import {useResource, Pagination, VirtualList} from '@panelkiit/react'
+import {useState} from 'react'
+
+export function Catalog(){
+ const [page,setPage]=useState(0)
+ const {data,loading,error,refresh}=useResource('/api/products?page='+page+'&size=50')
+ if(error)return <button onClick={refresh}>Retry</button>
+ if(loading)return <p>Loading…</p>
+ return <>
+  <VirtualList items={data.rows} height={320} rowHeight={40} renderRow={item=><b>{item.name}</b>}/>
+  <Pagination page={page} size={50} total={data.total} onChange={setPage}/>
+ </>
+}`,'Catalog.jsx')+
+ h('Refresh and customize')+p('Style your row component with your own theme. Pass {delay: 150} as the second argument to useResource for a debounced search. A URL change cancels the previous request. Call refresh after a successful save. Use null as the URL while the query is disabled.')+
+ h('Measure large datasets')+p('The React package handles fetching and rendering. Your server controls cache isolation, invalidation, database indexing and exports. <a href="performance.html">Read the 100,000 and one million order measurements</a>.')
+
  if(slug==='deployment')return deployment()
  if(hosts[slug])return crudGuide(slug)
  const [label,req,check,install,run,url,registry,tools]=langs[lang]
@@ -76,7 +108,7 @@ function render(){
  }).join('')+'<a class="live" target="_blank" href="demo.html?v=1.3" rel="noopener">'+icons.Play+'Live demo'+icons.ArrowUpRight+'</a>'
  let next=slug==='cli'?hostFor(lang):Object.keys(pages)[Object.keys(pages).indexOf(slug)+1]||'installation'
  $('content').innerHTML='<div class="hero"><div class="crumb">'+group+icons.ChevronRight+'</div><h1>'+title+'</h1><p>'+intro+'</p></div>'+
- (slug==='cli'?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(hosts[slug]?hostFor(k):slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+
+ (['cli','react'].includes(slug)?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(hosts[slug]?hostFor(k):slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+
  article()+(slug==='installation'||slug==='example'?note('Ready for a database? '+go(hostFor(lang),'Build a working CRUD app with authentication and role permissions')+'.'):'')+'<footer><a href="'+base+'/tree/main/docs">View source '+icons.ArrowUpRight+'</a><a href="'+link(next)+'">'+pages[next][1]+icons.ArrowRight+'</a></footer>'
  $('toc').innerHTML='<strong>'+icons.List+'On this page</strong>'+headings.map((t,i)=>'<button data-index="'+(i+1)+'">'+t+'</button>').join('')+'<hr><a href="'+base+'/issues">'+icons.CircleHelp+'Get help '+icons.ArrowUpRight+'</a>'
  $('nav').classList.remove('open')

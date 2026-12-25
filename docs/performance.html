@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order listing performance · PanelKit React</title>
+<style>body{max-width:750px;margin:6vh auto;padding:0 5%;font:17px/1.65 system-ui;color:#202337}a{color:#6141cb}h1{line-height:1.2;letter-spacing:-.04em}table{width:100%;border-collapse:collapse;font-size:clamp(13px,2.6vw,16px)}td,th{padding:12px 5px;border-bottom:1px solid #ddd;text-align:right;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}th{background:#f1eeff}small{color:#615975}</style>
+<a href="./#react/javascript">← PanelKit React 1.6</a>
+<h1>Browsing one million orders</h1>
+<p>The first page returned 25 orders in 7,589 bytes of JSON. With Redis serving that page, median local request time was 3.3 ms. A cache miss took 121.1 ms at the median.</p>
+<table><thead><tr><th>Measurement</th><th>100,000</th><th>1,000,000</th></tr></thead><tbody>
+<tr><td>Miss p50 / p95 (ms)</td><td>11.9 / 17.3</td><td>121.1 / 192.1</td></tr>
+<tr><td>Hit p50 / p95 (ms)</td><td>2.9 / 4.9</td><td>3.3 / 6.5</td></tr>
+<tr><td>8 concurrent hits (req/s)</td><td>575</td><td>492</td></tr>
+<tr><td>8 concurrent p95 (ms)</td><td>17.3</td><td>21.2</td></tr>
+<tr><td>Last page (ms)</td><td>154</td><td>1,928</td></tr>
+<tr><td>Filtered price sort (ms)</td><td>23</td><td>297</td></tr>
+<tr><td>30-day dashboard (ms)</td><td>138</td><td>1,244</td></tr></tbody></table>
+<h2>How we measured</h2>
+<p>One Windows machine ran Node 22, PostgreSQL 18 and Redis 8 on loopback. Each synthetic dataset used 80 customers and eight products. Each additional order had one line item. The Express endpoint returned an exact count and rows ordered by creation time and ID. We timed fetching the body and parsing JSON, excluding rendering. Edge separately verified totals and navigation at both sizes.</p>
+<p>Each first-page series used 20 sequential requests. Misses used a fresh cache namespace with warm database buffers. The concurrency test used 20 batches of eight identical requests. Last page, delivered orders sorted by total and dashboard timings are individual uncached observations.</p>
+<h2>Where the time goes</h2>
+<p>Deep offsets still require skipping rows. Use a cursor on creation time and ID for long sequential scans. Exact counts and dashboard aggregations can dominate cold reads. Profile these with your own distribution of queries and writes before sizing infrastructure.</p>
+<small>These measurements describe one local application using PanelKit React. They do not predict production throughput or establish a comparison with other frameworks.</small></html>
