@@ -10,7 +10,7 @@ on:
       registry:
         required: true
         type: choice
-        options: [npm, central, nuget]
+        options: [npm, react, central, nuget]
 permissions:
   contents: read
   id-token: write
@@ -40,6 +40,14 @@ jobs:
         run: npm publish --dry-run --access public --ignore-scripts
       - if: inputs.registry == 'npm' && inputs.operation == 'publish'
         working-directory: sdk/javascript
+        run: npm publish --access public --provenance --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - if: inputs.registry == 'react'
+        working-directory: sdk/react
+        run: npm publish --dry-run --access public --ignore-scripts
+      - if: inputs.registry == 'react' && inputs.operation == 'publish'
+        working-directory: sdk/react
         run: npm publish --access public --provenance --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

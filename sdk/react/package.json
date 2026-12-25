@@ -1,0 +1,21 @@
+{
+  "name": "@panelkiit/react",
+  "version": "1.6.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "Headless React resource queries, pagination and virtual lists for PanelKit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/roshansu/panelkit.git",
+    "directory": "sdk/react"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "peerDependencies": {
+    "react": ">=18"
+  }
+}
