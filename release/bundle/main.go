@@ -16,7 +16,7 @@ func must(err error) {
 	}
 }
 func main() {
-	f, err := os.Create("dist/v10/panelkit-1.0.0-universal.zip")
+	f, err := os.Create("dist/v11/panelkit-1.1.0-universal.zip")
 	must(err)
 	z := zip.NewWriter(f)
 	add := func(source, name string, mode os.FileMode) {
@@ -43,20 +43,20 @@ func main() {
 	for _, name := range []string{"install", "install.cmd"} {
 		add("release/"+name, name, 0755)
 	}
-	for _, name := range []string{"README.md", "HOSTING.md", "V06.md", "V07.md", "V08.md", "V09.md", "V10.md", "THIRD_PARTY_NOTICES", "examples/customer-tools.json", "examples/squares.json", "LICENSE", "examples/fulfillment.json", "examples/inbox.sql", "examples/inbox.prisma", "examples/studio.json", "examples/operations.json"} {
+	for _, name := range []string{"README.md", "HOSTING.md", "V06.md", "V07.md", "V08.md", "V09.md", "V10.md", "V11.md", "SIGNING.md", "SECURITY.md", "LOADTEST.md", "THIRD_PARTY_NOTICES", "examples/customer-tools.json", "examples/squares.json", "LICENSE", "examples/fulfillment.json", "examples/inbox.sql", "examples/inbox.prisma", "examples/studio.json", "examples/operations.json"} {
 		add(name, name, 0644)
 	}
 	for _, asset := range []string{"panelkit-channel.json", "registry.json", "registry.sig", "release.json", "release.sig"} {
 		add("dist/"+asset, asset, 0644)
 	}
-	add("dist/v10/studio.html", "studio.html", 0644)
-	items, err := os.ReadDir("dist/v10")
+	add("dist/v11/studio.html", "studio.html", 0644)
+	items, err := os.ReadDir("dist/v11")
 	must(err)
 	for _, file := range items {
 		n := file.Name()
 		for _, suffix := range []string{".jar", ".pom", ".tgz", ".nupkg"} {
 			if strings.HasSuffix(n, suffix) {
-				add("dist/v10/"+n, "packages/"+n, 0644)
+				add("dist/v11/"+n, "packages/"+n, 0644)
 			}
 		}
 	}
