@@ -30,7 +30,7 @@ function code(s,file='Terminal'){
 function h(title){headings.push(title);return '<h2 id="section'+headings.length+'">'+title+'</h2>'}
 const note=s=>'<div class="note">'+icons.Lightbulb+'<div>'+s+'</div></div>'
 const p=s=>'<p>'+s+'</p>'
-const preview='<a class="primary" href="demo.html" target="_blank" rel="noopener">'+icons.Play+'Open live demo '+icons.ArrowUpRight+'</a>'
+const preview='<a class="primary" href="demo.html?v=1.3" target="_blank" rel="noopener">'+icons.Play+'Open live demo '+icons.ArrowUpRight+'</a>'
 const go=(id,label=pages[id][1])=>'<a href="'+link(id)+'">'+label+'</a>'
 const snippets={
  resources:['Resource.make("Customers")','Give the resource a unique name. The SDK uses it in navigation and as the key for its model. Add at least one field before previewing.','Add a Phone field after Email and regenerate the file. Open Customers to see the extra column.'],
@@ -66,7 +66,7 @@ function render(){
  $('nav').innerHTML=Object.entries(pages).map(([k,[g,t,i]])=>{
  const label=last===g?'':'<strong>'+g+'</strong>';last=g
  return label+'<a href="'+link(k)+'" '+(slug===k?'aria-current="page"':'')+'>'+icons[i]+t+'</a>'
- }).join('')+'<a class="live" target="_blank" href="demo.html" rel="noopener">'+icons.Play+'Live demo'+icons.ArrowUpRight+'</a>'
+ }).join('')+'<a class="live" target="_blank" href="demo.html?v=1.3" rel="noopener">'+icons.Play+'Live demo'+icons.ArrowUpRight+'</a>'
  let next=Object.keys(pages)[Object.keys(pages).indexOf(slug)+1]||'installation'
  $('content').innerHTML='<div class="hero"><div class="crumb">'+group+icons.ChevronRight+'</div><h1>'+title+'</h1><p>'+intro+'</p></div>'+
  (slug==='cli'?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+

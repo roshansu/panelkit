@@ -32,6 +32,10 @@ with tempfile.TemporaryDirectory() as tmp:
             baseline=result
             run(project,"panelkit preview")
             preview = next(project.glob("panelkit-*.html")).read_text(encoding="utf-8")
+            switch = "live=['http:','https:'].includes(location.protocol)"
+            if preview.count(switch) != 1:
+                raise ValueError("Check preview mode before deploying the demo")
+            preview = preview.replace(switch,"live=false")
             # Use invoice statuses and valid customer IDs in the sample records.
             preview = preview.replace("status:['Active','Pending','Active','Inactive','Active'][i%5]", "status:['Draft','Paid'][i%2],customer:String(i)")
             (site/"demo.html").write_bytes((preview.rstrip()+"\n").encode())
