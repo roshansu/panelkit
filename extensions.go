@@ -12,10 +12,11 @@ import (
 )
 
 type Widget struct {
-	Wide  bool   `json:"wide,omitempty"`
-	Label string `json:"label"`
-	Field string `json:"field"`
-	Op    string `json:"op"`
+	Plugin string `json:"plugin,omitempty"`
+	Wide   bool   `json:"wide,omitempty"`
+	Label  string `json:"label"`
+	Field  string `json:"field"`
+	Op     string `json:"op"`
 }
 type Action struct {
 	Label string `json:"label"`

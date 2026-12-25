@@ -1,0 +1,55 @@
+name: Native SDK integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sdk/**', 'examples/**', '*.js', 'preview.html', '.github/workflows/native.yml']
+permissions:
+  contents: read
+jobs:
+  adapters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [prisma, hibernate, entity-framework]
+    env:
+      TEST_CERT: ${{ github.workspace }}/test.pem
+      TEST_KEY: ${{ github.workspace }}/test.key
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          node sdk/assets.mjs
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$TEST_KEY" -out "$TEST_CERT" -days 1 -subj /CN=localhost -addext 'subjectAltName=IP:127.0.0.1'
+      - if: matrix.adapter == 'prisma'
+        env:
+          DATABASE_URL: file:test.sqlite
+          TEST_PRISMA: '1'
+        run: |
+          npm install --no-save express@5 @prisma/client@6.19.0 prisma@6.19.0
+          cp examples/orm/schema.prisma examples/orm/prisma-test.mjs sdk/javascript/{index,prisma}.mjs .
+          touch test.sqlite
+          ./node_modules/.bin/prisma db push
+          node prisma-test.mjs
+          node examples/hosts/express.mjs
+      - uses: actions/setup-java@v4
+        if: matrix.adapter == 'hibernate'
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: matrix.adapter == 'hibernate'
+        run: mvn -B -f sdk/java/pom.xml clean test
+      - uses: actions/setup-dotnet@v4
+        if: matrix.adapter == 'entity-framework'
+        with:
+          dotnet-version: '8.0.x'
+      - if: matrix.adapter == 'entity-framework'
+        run: |
+          dotnet run --project examples/orm/net
+          dotnet run --project examples/hosts/net

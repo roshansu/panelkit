@@ -34,6 +34,14 @@ host.Install("Billing",new BackendAction("Orders","pay","Mark paid",(ctx,id)=>{
     if(id!="1"||!ctx.User.IsInRole("admin"))throw new Exception();
     state="Paid";return Task.CompletedTask;
 }));
+const string sqlite="Data Source=panelkit_inbox;Mode=Memory;Cache=Shared;Pooling=False";
+using var anchor=new Microsoft.Data.Sqlite.SqliteConnection(sqlite);
+anchor.Open();
+using(var command=anchor.CreateCommand()){
+    command.CommandText="CREATE TABLE _panelkit_inbox(owner_id VARCHAR(64) PRIMARY KEY,revision BIGINT NOT NULL,payload TEXT NOT NULL)";
+    command.ExecuteNonQuery();
+}
+host.Inbox(()=>new Microsoft.Data.Sqlite.SqliteConnection(sqlite));
 app.MapPanelKit(host,"Staff");
 await app.StartAsync();
 try {
@@ -51,6 +59,11 @@ try {
         Check((int)reply.StatusCode==(role=="admin"?204:403));
     }
     Check((await client.GetStringAsync("/admin/api/Orders")).Contains("Paid"));
+    var write=new{revision=0,payload="{\"events\":[]}"};
+    Check((await client.PostAsJsonAsync("/admin/inbox",write)).StatusCode==HttpStatusCode.NoContent);
+    Check((await client.PostAsJsonAsync("/admin/inbox",new{revision=1,write.payload})).StatusCode==HttpStatusCode.NoContent);
+    Check((await client.PostAsJsonAsync("/admin/inbox",new{revision=1,write.payload})).StatusCode==HttpStatusCode.Conflict);
+    Check((await client.GetStringAsync("/admin/inbox")).Contains("\"revision\":2"));
     host.Remove("Billing");
     Check((await client.PostAsJsonAsync(url,new{id="1"})).StatusCode==HttpStatusCode.Forbidden);
     Console.WriteLine("Kestrel HTTPS passed");

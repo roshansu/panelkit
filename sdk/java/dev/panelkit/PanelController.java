@@ -163,7 +163,7 @@ public final class PanelController {
             page.putObject("csrf").put("header",csrf.getHeaderName()).put("value",csrf.getToken());
         byte[] random=new byte[18];new SecureRandom().nextBytes(random);
         String nonce=Base64.getEncoder().encodeToString(random);
-        res.setHeader("Content-Security-Policy","default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+        res.setHeader("Content-Security-Policy","default-src 'none'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
         res.setContentType("text/html;charset=UTF-8");
         res.getWriter().write(template.replace("__NONCE__",nonce).replace("__PANEL__",Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(page))));
     }

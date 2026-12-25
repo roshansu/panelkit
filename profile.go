@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -21,6 +22,7 @@ type notification struct {
 	Read    bool   `json:"read"`
 }
 type installation struct {
+	Wasm    string `json:"wasm,omitempty"`
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Version string `json:"version"`
@@ -155,10 +157,20 @@ func personal(mux *http.ServeMux, key, role string, s *store) {
 						w.WriteHeader(400)
 						return
 					}
+					hasReducer := false
 					for _, v := range a.Widgets {
 						switch v.Op {
+						case "wasm":
+							hasReducer = true
 						case "sum", "count", "distinct", "avg", "bars", "ring":
 						default:
+							w.WriteHeader(400)
+							return
+						}
+					}
+					if hasReducer || a.Wasm != "" {
+						bytes, err := base64.StdEncoding.DecodeString(a.Wasm)
+						if !hasReducer || err != nil || len(bytes) < 8 || len(bytes) > 8192 || string(bytes[:8]) != "\x00asm\x01\x00\x00\x00" {
 							w.WriteHeader(400)
 							return
 						}

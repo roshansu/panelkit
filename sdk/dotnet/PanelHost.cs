@@ -144,7 +144,7 @@ public sealed class PanelHost {
                     model["actions"].AsArray().Add(new JsonObject{["callback"]=entry.Key,["label"]=entry.Value.Label});
             }
             var nonce=Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
-            res.Headers["Content-Security-Policy"]=$"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+            res.Headers["Content-Security-Policy"]=$"default-src 'none'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
             res.ContentType="text/html; charset=utf-8";
             await res.WriteAsync(template.Replace("__NONCE__",nonce).Replace("__PANEL__",Convert.ToBase64String(Encoding.UTF8.GetBytes(page.ToJsonString()))));return;
         }

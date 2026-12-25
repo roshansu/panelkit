@@ -38,6 +38,14 @@ func TestPrivateInbox(t *testing.T) {
 	if !call("alex", "admin", "", 200).Events[0].Read {
 		t.Fatal("read not saved")
 	}
+	reducer := `{"op":"install","pack":{"id":"squares","name":"Squares","version":"1.0.0","wasm":"AGFzbQEAAAABBwFgAnx8AXwDAgEABwgBBHN0ZXAAAAoMAQoAIAAgASABoqAL","widgets":[{"op":"wasm","name":"Squares"}]}}`
+	call("pat", "viewer", reducer, 403)
+	call("alex", "admin", strings.Replace(reducer, "AGFzbQ", "invalid", 1), 400)
+	call("alex", "admin", reducer, 200)
+	if call("alex", "admin", "", 200).Installed["squares"].Wasm == "" {
+		t.Fatal("missing executable")
+	}
+	call("alex", "admin", `{"op":"uninstall","id":"squares"}`, 200)
 	cmd := `{"op":"install","pack":{"id":"desk","name":"Desk","version":"1.0.0","widgets":[{"op":"bars","name":"Counts"}]}}`
 	call("pat", "viewer", cmd, 403)
 	call("alex", "admin", cmd, 200)

@@ -11,3 +11,8 @@ model Order {
   quantity Int
   tenant String
 }
+model PanelKitInbox {
+  owner String @id
+  revision Int
+  payload String
+}

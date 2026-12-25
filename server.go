@@ -123,7 +123,7 @@ func handler(c Config, s *store, host, key string) http.Handler {
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		nonce := uuid.NewString()
-		w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-%s'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'", nonce))
+		w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; style-src 'unsafe-inline'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-%s'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'", nonce))
 		fmt.Fprint(w, strings.Replace(strings.Replace(page, "<script>", "<script nonce=\""+nonce+"\">", 1), "__CONFIG__", string(cfg), 1))
 	})
 	for _, resource := range c.Resources {

@@ -1,0 +1,107 @@
+name: Platform signing
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Signed channel version
+        required: true
+        default: '0.9.0'
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main'
+    environment: platform-signing
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: channel
+          path: channel
+          persist-credentials: false
+      - name: Verify release identity and digests
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node release/verify-platform.mjs "$VERSION"
+      - name: Authenticode sign and verify both architectures
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+        run: |
+          $ErrorActionPreference='Stop'
+          if (!$env:CERT -or !$env:PASSWORD) { throw 'Missing Windows signing credentials' }
+          $pfx=Join-Path $env:RUNNER_TEMP panelkit.pfx
+          $tool=Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$tool) { throw 'Missing Windows SDK' }
+          try {
+            [IO.File]::WriteAllBytes($pfx,[Convert]::FromBase64String($env:CERT))
+            $cert=Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force) | Where-Object HasPrivateKey | Select-Object -First 1
+            if (!$cert) { throw 'No signing identity' }
+            foreach ($cpu in 'amd64','arm64') {
+              $file="channel/windows-$cpu/panelkit.exe"
+              & $tool.FullName sign /sha1 $cert.Thumbprint /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $file
+              if ($LASTEXITCODE) { throw 'Signing failed' }
+              & $tool.FullName verify /pa /all /tw $file
+              if ($LASTEXITCODE) { throw 'Verification failed' }
+              $signature=Get-AuthenticodeSignature $file
+              if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate) { throw 'Invalid signature or timestamp' }
+            }
+          } finally {
+            if ($cert) { Remove-Item -LiteralPath $cert.PSPath -DeleteKey }
+            if (Test-Path -LiteralPath $pfx) { Remove-Item -LiteralPath $pfx }
+          }
+      - name: Developer ID signing and notarization
+        if: runner.os == 'macOS'
+        env:
+          CERT: ${{ secrets.APPLE_P12_BASE64 }}
+          PASSWORD: ${{ secrets.APPLE_P12_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+          API_KEY: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          : "${CERT:?}" "${PASSWORD:?}" "${IDENTITY:?}" "${API_KEY:?}" "${KEY_ID:?}" "${ISSUER:?}"
+          umask 077
+          vault=$(mktemp -d)
+          chain="$vault/platform.keychain-db"
+          trap 'security delete-keychain "$chain" || true; rm -f "$vault/key.p8" "$vault/cert.p12"' EXIT
+          printf %s "$CERT" | base64 -D > "$vault/cert.p12"
+          printf %s "$API_KEY" | base64 -D > "$vault/key.p8"
+          pin=$(openssl rand -hex 32)
+          security create-keychain -p "$pin" "$chain"
+          security unlock-keychain -p "$pin" "$chain"
+          security import "$vault/cert.p12" -k "$chain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pin" "$chain"
+          security list-keychains -d user -s "$chain" "$HOME/Library/Keychains/login.keychain-db"
+          for cpu in amd64 arm64; do
+            bin="channel/darwin-$cpu/panelkit"
+            codesign --force --options runtime --timestamp --keychain "$chain" --sign "$IDENTITY" "$bin"
+            codesign --verify --strict --verbose "$bin"
+            codesign -dv --verbose=4 "$bin" 2>&1 | grep 'Authority=Developer ID Application:'
+          done
+          (cd channel && zip -q ../mac.zip darwin-*/panelkit)
+          xcrun notarytool submit mac.zip --key "$vault/key.p8" --key-id "$KEY_ID" --issuer "$ISSUER" --wait --output-format json > receipt.json
+          jq -e '.status == "Accepted"' receipt.json
+          for bin in channel/darwin-*/panelkit; do spctl --assess --type execute --verbose "$bin"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-${{ runner.os }}-${{ inputs.version }}
+          path: ${{ runner.os == 'Windows' && 'channel/windows-*/panelkit.exe' || 'mac.zip' }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: notarization-receipt
+          path: receipt.json

@@ -1,0 +1,15 @@
+{
+  "id": "square_sum",
+  "name": "Sum of squares",
+  "publisher": "PanelKit examples",
+  "category": "Statistics",
+  "info": "Accumulate the squares of numeric values from one selected field.",
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "op": "wasm",
+      "name": "Sum of squares"
+    }
+  ],
+  "wasm": "AGFzbQEAAAABBwFgAnx8AXwDAgEABwgBBHN0ZXAAAAoMAQoAIAAgASABoqAL"
+}

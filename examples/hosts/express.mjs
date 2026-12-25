@@ -20,7 +20,9 @@ const users = new Map(
   ["admin", "viewer", "editor"].map((role) => [role, randomUUID()]),
 );
 let status = "Draft";
+const db=process.env.TEST_PRISMA ? new (await import("@prisma/client")).PrismaClient() : null;
 const host = panelKit({
+  inbox:db?.panelKitInbox,
   panel: Panel.make("postgres").resources(
     Resource.make("Orders").form(Field.make("Status")),
   ),
@@ -71,10 +73,17 @@ function request(path, role, method = "GET", source = origin) {
       },
     );
     req.on("error", reject);
-    req.end(method === "POST" ? JSON.stringify({ id: "1" }) : undefined);
+    req.end(method === "POST" ? JSON.stringify(path==="/inbox"?{revision:0,payload:JSON.stringify({events:[]})}:{ id: "1" }) : undefined);
   });
 }
 try {
+  if(db){
+    assert.equal((await request("/inbox","viewer","POST")).code,204);
+    assert.equal((await request("/inbox","viewer","POST")).code,409);
+    assert.equal(JSON.parse((await request("/inbox","viewer")).data).revision,1);
+    assert.equal(JSON.parse((await request("/inbox","editor")).data).revision,0);
+    await db.$disconnect();
+  }
   const endpoint = "/api/Orders/actions/Billing_pay";
   assert.equal((await request("/", "guest")).code, 401);
   assert.equal(

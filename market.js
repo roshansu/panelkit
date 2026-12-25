@@ -1,3 +1,76 @@
+// Numeric reducers have no imports, memory, tables, globals or start functions.
+function reducerBytes(code) {
+  if (typeof code !== "string" || !code.length || code.length > 10924) throw Error();
+  const bytes = Uint8Array.from(atob(code), c=>c.charCodeAt(0));
+  if(bytes.length>8192 || !WebAssembly.validate(bytes)) throw Error();
+  let i=8;
+  const sections=[];
+  while(i<bytes.length){
+    const id=bytes[i++];
+    let length=0,shift=0,b;
+    do {
+      b=bytes[i++];
+      length+=(b&127)*2**shift;
+      shift+=7;
+    }while(b&128);
+    if(id!==0) sections.push(id);
+    i+=length;
+  }
+  if(sections.join(",")!=="1,3,7,10")throw Error();
+  return bytes;
+}
+function reducerWorker(){
+  self.onmessage=({data})=>{
+    try{
+      const module=new WebAssembly.Module(data.bytes);
+      const {step}=new WebAssembly.Instance(module,{}).exports;
+      if(typeof step!=="function" || step.length!==2) throw Error();
+      let result=0;
+      for(const value of data.values){
+        result=step(result,value);
+        if(!Number.isFinite(result))throw Error();
+      }
+      self.postMessage(result);
+    }catch{self.postMessage(null)}
+  };
+}
+let activeReducers=0;
+function calculateReducer(code,values){
+  return new Promise((resolve,reject)=>{
+    if(activeReducers>=8 || values.length>10000) throw Error();
+    const bytes=reducerBytes(code);
+    const url=URL.createObjectURL(new Blob(["("+reducerWorker.toString()+")()"],{type:"text/javascript"}));
+    let worker;
+    try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+    activeReducers++;
+    let done=false;
+    function finish(value){
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      worker.terminate();
+      activeReducers--;
+      if(Number.isFinite(value))resolve(value);
+      else reject(Error("Invalid or timed-out reducer"));
+    }
+    const timer=setTimeout(()=>finish(null),1000);
+    worker.onmessage=e=>finish(e.data);
+    worker.onerror=()=>finish(null);
+    worker.postMessage({bytes,values});
+  });
+}
+function drawReducer(card,w,vals){
+  const result=el(card,"h2","…");
+  const pack=profile.installed?.[w.plugin];
+  if(role!=="admin" || !pack?.wasm){
+    result.textContent="Plugin unavailable";
+    return;
+  }
+  el(card,"p",pack.name+" · "+w.field);
+  calculateReducer(pack.wasm,vals.map(Number).filter(Number.isFinite))
+    .then(value=>result.textContent=value.toLocaleString(undefined,{maximumFractionDigits:4}))
+    .catch(()=>result.textContent="Plugin stopped");
+}
 const builtins = __REGISTRY__;
 const hosted = live && !cfg.native;
 const storageID =
@@ -168,7 +241,7 @@ function validPack(p) {
       (w) =>
         typeof w.name === "string" &&
         w.name.trim() && w.name.length <= 55 &&
-        catalog.some((c) => c.op === w.op),
+        (catalog.some((c) => c.op === w.op) || (w.op==="wasm" && typeof p.wasm==="string")),
     )
   );
 }
@@ -204,8 +277,12 @@ async function marketplace() {
       const raw=JSON.parse(await file.text());
       if(!validPack(raw)||raw.name.length>80||
         [...builtins,...remotePacks].some(p=>p.id===raw.id) ||
-        Object.keys(raw).some(k=>!["id","name","version","publisher","category","info","widgets"].includes(k))||
+        Object.keys(raw).some(k=>!["id","name","version","publisher","category","info","widgets","wasm"].includes(k))||
         raw.widgets.some(w=>Object.keys(w).some(k=>!["op","name"].includes(k))))throw Error();
+      if(raw.wasm!==undefined || raw.widgets.some(w=>w.op==="wasm")){
+        if(!raw.widgets.some(w=>w.op==="wasm"))throw Error();
+        reducerBytes(raw.wasm);
+      }
       const pack={...raw,publisher:"Local · "+raw.publisher};
       if(pack.publisher.length>160)throw Error();
       imported=imported.filter(p=>p.id!==pack.id).concat(pack);
@@ -268,6 +345,7 @@ async function marketplace() {
       el(meta, "strong", p.name);
       el(meta, "p", p.publisher + " · v" + p.version);
       el(card, "p", p.info);
+      if(p.wasm)el(card,"strong","Executable · WebAssembly · numeric field access");
       const tags = el(card, "div");
       tags.className = "inline";
       for (const w of p.widgets) el(tags, "span", w.name).className = "tag";
@@ -275,20 +353,25 @@ async function marketplace() {
       bar.className = "inline";
       if (!prev || newer)
         button(bar, newer ? "Update" : "Install", async (e) => {
+          if(p.wasm && !confirm("Allow "+p.name+" to run WebAssembly on selected numeric fields? Only install plugins you trust."))return;
+          if(p.wasm){
+            try{await calculateReducer(p.wasm,[1,2])}
+            catch{toast("Plugin failed its execution check.");return}
+          }
           e.target.disabled = true;
           const pack = {
-            id: p.id,
+            id: p.id, wasm:p.wasm,
             name: p.name,
             version: p.version,
             widgets: p.widgets.map(({ op, name }) => ({ op, name })),
           };
           if (await syncProfile({ op: "install", pack }))
             toast(p.name + " ready in Dashboard builder → Catalog");
-          draw();
+          draw();render();
         }).className = "primary";
       if (prev) {
         button(bar, "Uninstall", async () => {
-          await syncProfile({ op: "uninstall", id: p.id });
+          await syncProfile({ op: "uninstall", id: p.id });render();
           draw();
         });
         button(bar, "Use widgets", () => {
@@ -324,7 +407,7 @@ async function marketplace() {
 $("#market").hidden = role !== "admin";
 $("#market").onclick = marketplace;
 $("#alerts").onclick = inbox;
-syncProfile();
+syncProfile().then(()=>{if(model()?.widgets?.some(w=>w.op==="wasm"))render()});
 if (hosted || (live && cfg.inboxDB))
   setInterval(() => {
     if (!document.hidden) syncProfile();

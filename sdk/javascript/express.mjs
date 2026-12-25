@@ -152,7 +152,7 @@ export function panelKit({ panel, origin, identity, handle, inbox }) {
     });
     res.set(
       "Content-Security-Policy",
-      `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
+      `default-src 'none'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,
     );
     res
       .type("html")

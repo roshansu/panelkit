@@ -127,6 +127,7 @@ function paint(card, w, data, fields) {
   const vals = data
     .map((r) => r.values[fields.indexOf(w.field)])
     .filter((v) => v !== undefined && v !== "");
+  if(w.op==="wasm")return drawReducer(card,w,vals);
   const sum = vals.reduce((n, v) => n + (Number(v) || 0), 0);
   if (w.op === "bars" || w.op === "ring") {
     const counts = new Map();
@@ -291,10 +292,10 @@ function designer(tab) {
         el(card, "p", plugin.info);
         button(card, "+ Add widget", () => {
           const number = fields.find((f) => m.form[f]?.type === "number");
-          const field = ["sum", "avg"].includes(plugin.op)
+          const field = ["sum", "avg","wasm"].includes(plugin.op)
             ? number || fields[0]
             : group;
-          m.widgets.push({ op: plugin.op, label: plugin.name, field });
+          m.widgets.push({ op: plugin.op, plugin:plugin.plugin, label: plugin.name, field });
           tab = "Dashboard";
           active = m.widgets.length - 1;
           draw();
@@ -324,7 +325,7 @@ function designer(tab) {
           right,
           "Calculation",
           w.op,
-          catalog.map((p) => p.op),
+          w.plugin ? ["wasm",...catalog.map(p=>p.op)] : catalog.map((p) => p.op),
           (v) => {
             w.op = v;
             repaint();
@@ -553,6 +554,7 @@ function extensions(parent, m, refresh, feedback) {
     ...Object.values(profile.installed).flatMap((pack) =>
       pack.widgets.map((w) => ({
         ...w,
+        plugin:w.op==="wasm"?pack.id:undefined,
         info: pack.name + " · " + pack.version,
       })),
     ),
