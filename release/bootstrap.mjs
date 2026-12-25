@@ -4,6 +4,9 @@ const read=name=>readFileSync('dist/'+name);
 const manifest=JSON.parse(read('release.json'));
 const base=JSON.parse(read('panelkit-channel.json')).base;
 if(!/^https:\/\/raw\.githubusercontent\.com\/roshansu\/panelkit\/channel$/.test(base)) throw Error('unexpected channel');
+const commit=process.argv[2];
+if(!/^[0-9a-f]{40}$/.test(commit||""))throw Error("Pass the channel commit SHA after publishing the signed binaries");
+const pinned=base.slice(0,-"channel".length)+commit;
 const hashes=manifest.binaries;
 const metadata=['panelkit-channel.json','release.json','release.sig'];
 const encode=name=>read(name).toString('base64');
@@ -29,7 +32,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/$platform"
 bin="$work/$platform/panelkit"
-curl -fsSL --proto '=https' --retry 3 "${base}/$platform/panelkit" -o "$bin"
+curl -fsSL --proto '=https' --retry 3 "${pinned}/$platform/panelkit" -o "$bin"
 if command -v sha256sum >/dev/null; then actual=$(sha256sum "$bin"); else actual=$(shasum -a 256 "$bin"); fi
 [ "\${actual%% *}" = "$expected" ] || { echo 'Digest mismatch. Retry with the latest installer.' >&2; exit 1; }
 decode() { if [ "$os" = darwin ]; then base64 -D; else base64 -d; fi; }
@@ -51,7 +54,7 @@ $platform='windows-'+$cpu.ToLowerInvariant()
 try {
   $dir=New-Item -ItemType Directory -Path (Join-Path $work $platform) -Force
   $bin=Join-Path $dir.FullName 'panelkit.exe'
-  Invoke-WebRequest -UseBasicParsing -Uri "${base}/$platform/panelkit.exe" -OutFile $bin
+  Invoke-WebRequest -UseBasicParsing -Uri "${pinned}/$platform/panelkit.exe" -OutFile $bin
   if ((Get-FileHash -LiteralPath $bin -Algorithm SHA256).Hash -ne $expected) { throw 'Digest mismatch. Retry with the latest installer.' }
 ${metadata.map(n=>"  [IO.File]::WriteAllBytes((Join-Path $work '"+n+"'),[Convert]::FromBase64String('"+encode(n)+"'))").join("\n")}
   & $bin install
