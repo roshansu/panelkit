@@ -47,6 +47,7 @@ case "$MATRIX_ENGINE" in
  *) exit 2 ;;
 esac
 case "$MATRIX_ORM" in
+ express|aspnet|spring) exec bash release/deployment-test.sh ;;
  hibernate)
   mvn -B -ntp -f sdk/java/pom.xml -P"$profile" -Dtest=HibernateCrudTest test ;;
  ef)

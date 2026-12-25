@@ -1,0 +1,13 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url = env("DATABASE_URL")
+}
+model Order {
+  id String @id @default(uuid()) @db.VarChar(36)
+  title String @db.VarChar(160)
+  status String @db.VarChar(12)
+  @@map("orders")
+}

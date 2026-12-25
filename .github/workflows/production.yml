@@ -1,0 +1,45 @@
+name: Deployment examples
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['docs/deploy/**','docs/*-production.zip','examples/mtls-test.py','release/deployment*','release/mtls-test.sh','release/matrix.sh','.github/workflows/production.yml']
+permissions:
+  contents: read
+jobs:
+  orders:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [postgres, mysql, sqlserver, mongodb]
+        app: [express, spring, aspnet]
+    env:
+      MATRIX_ENGINE: ${{ matrix.engine }}
+      MATRIX_ORM: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: matrix.app == 'spring'
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: actions/setup-dotnet@v4
+        if: matrix.app == 'aspnet'
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/setup-node@v4
+        if: matrix.app == 'express'
+        with:
+          node-version: 22
+      - name: Verify packages, migrate and test mTLS CRUD
+        run: |
+          python3 release/deployment.py
+          git diff --exit-code -- 'docs/*-production.zip'
+          unzip -q docs/$MATRIX_ORM-production.zip -d "$RUNNER_TEMP/$MATRIX_ORM"
+          bash release/matrix.sh
+      - if: always()
+        run: docker rm -f panelkit-matrix || true

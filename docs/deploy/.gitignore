@@ -1,0 +1,11 @@
+*.pem
+*.key
+*.pfx
+*.p12
+*.env
+.env*
+roles.json
+node_modules/
+target/
+bin/
+obj/
