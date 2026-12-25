@@ -97,3 +97,10 @@ summary{font-size:14px;color:var(--ink);font-weight:650;cursor:pointer}
 details .code{margin-bottom:4px}
 details .code>div{flex-wrap:wrap}
 h3{color:var(--ink)}
+
+.dbselect{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;gap:5px;background:var(--pale);border:1px solid var(--line);border-radius:12px;margin-top:24px}
+.dbselect a{padding:9px 3px;text-align:center;font-size:13px;font-weight:700;color:var(--body);border:1px solid transparent;border-radius:8px}
+.dbselect a:hover{color:var(--accent)}
+.dbselect a[aria-current]{background:var(--bg);border-color:var(--orange);color:var(--accent);box-shadow:0 1px 3px #04082212}
+.langs+.note{margin-top:18px}
+@media(max-width:620px){.dbselect{grid-template-columns:1fr 1fr}}

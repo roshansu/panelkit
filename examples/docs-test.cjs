@@ -30,6 +30,17 @@ const { pathToFileURL } = require("node:url")
     await page.waitForFunction(()=>document.querySelector('nav [aria-current]').href===location.href)
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),href)
   }
+  for (const [language,app] of [["java","spring"],["javascript","express"],["dotnet","aspnet"]]) {
+    for (const db of ["postgres","mysql","sqlserver","mongodb"]) {
+      await page.goto(url+"#deployment/"+language+"/"+db)
+      await page.waitForSelector('a[download][href="'+app+'-production.zip"]')
+      await page.waitForSelector('.dbselect [aria-current][href$="/'+db+'"]')
+      const content=await page.locator("main").innerText()
+      assert(content.includes("ENGINE="+db))
+      assert(content.includes("migrations/"+db+"/001_orders"))
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    }
+  }
   await page.click("#menu")
   await page.click("nav a[href^='#example']")
   await page.waitForSelector('a.primary')

@@ -25,7 +25,7 @@ function crudGuide(key){
  ['Update','Back in the editor profile, edit Office chairs, change Draft to Paid and save. Refresh the viewer page to confirm the change.'],
  ['Delete','After the restart check below, sign in as admin, delete Office chairs and refresh the table. The record should be gone.']
  ]
- return '<div class="crudtools"><a class="primary" download href="'+key+'-crud.zip">'+icons.Download+'Download '+a.name+' project</a><a href="'+base+'/tree/main/docs/crud/'+key+'">View source '+icons.ArrowUpRight+'</a></div>'+
+ return note('Local tutorial with temporary logins. '+go('deployment','Deploy '+a.name+' with client certificates and a managed database')+'.')+'<div class="crudtools"><a class="primary" download href="'+key+'-crud.zip">'+icons.Download+'Download '+a.name+' project</a><a href="'+base+'/tree/main/docs/crud/'+key+'">View source '+icons.ArrowUpRight+'</a></div>'+
  h('1. Prepare the project')+p('Extract the ZIP into a private folder and open a terminal beside README.md. You’ll need '+a.tools+' and OpenSSL 3. The project uses the published PanelKit 1.2.0 SDK. The database runs in the app process.')+
  code(a.check+'\nopenssl version')+p('Use a PowerShell or POSIX terminal. On Windows with Git for Windows installed, run this first in PowerShell if OpenSSL is missing from PATH.')+
  code('$env:Path += ";C:\\Program Files\\Git\\usr\\bin"','PowerShell')+

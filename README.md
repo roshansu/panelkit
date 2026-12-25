@@ -2,7 +2,11 @@
 
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
-[Documentation v1.4](https://roshansu.github.io/panelkit/) · [Live demo](https://roshansu.github.io/panelkit/demo.html?v=1.3) · [Guide sources](V14.md)
+[Documentation v1.5](https://roshansu.github.io/panelkit/) · [Live demo](https://roshansu.github.io/panelkit/demo.html?v=1.3) · [Guide sources](V15.md)
+
+## Deploy Orders
+
+[Choose a framework and database](https://roshansu.github.io/panelkit/#deployment/javascript/postgres) for mutual TLS, certificate-based staff roles, baseline migrations and systemd deployment. The three deployment ZIPs use PostgreSQL, MySQL, SQL Server or MongoDB. They are separate from the local demos below.
 
 ## Database-backed CRUD tutorials
 

@@ -13,6 +13,7 @@ const pages={
  express:['CRUD tutorials','Express','Server','Manage orders with Express, Prisma and SQLite.'],
  spring:['CRUD tutorials','Spring Boot','Layers','Build an authenticated order manager with Hibernate and H2.'],
  aspnet:['CRUD tutorials','ASP.NET Core','Database','Manage orders with Entity Framework Core and SQLite.'],
+ deployment:['Deployment','Production setup','ShieldCheck','Deploy a database-backed Orders panel with mutual TLS and staff roles.'],
  resources:['Building panels','Resources','Box','Group records into resources with a name and a set of fields.'],
  forms:['Building panels','Forms & fields','FileText','Choose input types and constrain the values people can enter.'],
  relationships:['Building panels','Relationships','Link2','Let each invoice point to a customer.'],
@@ -23,7 +24,7 @@ const pages={
 }
 let lang='javascript',slug='installation',headings=[]
 const hostFor=l=>Object.keys(hosts).find(k=>hosts[k].lang===l)
-const link=(id,l=lang)=>'#'+id+'/'+(hosts[id]?.lang||l)
+const link=(id,l=lang)=>'#'+id+'/'+(hosts[id]?.lang||l)+(id==='deployment'&&Object.hasOwn(engines,location.hash.split('/')[2])?'/'+location.hash.split('/')[2]:'')
 const badge={javascript:'<b class="js">JS</b>',java:'<svg width="23" height="25" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-width="1.7"><path stroke="#ee5520" d="M14 1c2 5-10 6-3 12M18 5q-9 5-4 8"/><path stroke="#317ba7" d="M7 14q-8 3 10 2M6 18q1 6 11 2M19 15q6-1 0 5M4 22q-6 4 16 2M8 27q12 0 14-3"/></svg>',dotnet:'<b class="net">.NET</b>'}
 function highlight(s){
  return s.split(/("[^"\n]*"|\b(?:import|from|const|var|using|class|public|throws|static|void|new|String|Panel|Field|Resource|Files|Path|System|Exception)\b|\b\w+(?=\())/g).map((t,i)=>i%2?'<span class="'+(t.startsWith('"')?'str':/^[A-Z]/.test(t)?'type':'key')+'">'+escapeHtml(t)+'</span>':escapeHtml(t)).join('')
@@ -44,6 +45,7 @@ const snippets={
  widgets:['.widget("Revenue", "sum", "Amount")','The widget displays a label and sums the numeric Amount field. Draft invoices count toward the total too.','Add an invoice with an amount of 25 and check the change in the total. For cash collected, filter paid invoices in your backend.']
 }
 function article(){
+ if(slug==='deployment')return deployment()
  if(hosts[slug])return crudGuide(slug)
  const [label,req,check,install,run,url,registry,tools]=langs[lang]
  const [[file,source],[manifest,project]]=Object.entries(samples[lang])
@@ -111,7 +113,7 @@ function search(){
  const q=$('query').value.toLowerCase().trim()
  const rows=[]
  for(const [id,[g,t,,description]] of Object.entries(pages)){
- const terms=[g,t,description,hosts[id]?'authentication permissions roles database CRUD create read update delete '+hosts[id].orm+' '+hosts[id].db:'',...(snippets[id]||[]),id==='hosting'?'Spring Boot Express Prisma Entity Framework Hibernate ASP.NET':id==='cli'?'Windows Linux macOS':id==='installation'?'SDK npm NuGet Maven dotnet node panelkiit':''].join(' ').toLowerCase()
+ const terms=[g,t,description,id==='deployment'?'postgresql mysql sql server mongodb mtls roles authentication migration linux systemd deploy spring boot express asp.net core certificates production':'',hosts[id]?'authentication permissions roles database CRUD create read update delete '+hosts[id].orm+' '+hosts[id].db:'',...(snippets[id]||[]),id==='hosting'?'Spring Boot Express Prisma Entity Framework Hibernate ASP.NET':id==='cli'?'Windows Linux macOS':id==='installation'?'SDK npm NuGet Maven dotnet node panelkiit':''].join(' ').toLowerCase()
  for(const l of (hosts[id]?[hosts[id].lang]:[lang,...Object.keys(langs).filter(k=>k!==lang)])){
  if(q.split(/\s+/).every(w=>(terms+' '+langs[l][0].toLowerCase()+' '+l+' '+langs[l][6].toLowerCase()).includes(w))){
  rows.push('<a href="'+link(id,l)+'">'+icons[pages[id][2]]+t+'<small>'+langs[l][0]+'</small></a>');break
