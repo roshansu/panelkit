@@ -17,7 +17,10 @@ with tempfile.TemporaryDirectory() as tmp:
         examples[lang] = {f:(starter/f).read_text(encoding="utf-8").strip() for f in files}
         with zipfile.ZipFile(site / (lang+".zip"),"w") as z:
             for f in files:
-                z.writestr(zipfile.ZipInfo(f), (starter/f).read_text(encoding="utf-8").encode("utf-8"))
+                entry = zipfile.ZipInfo(f)
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                z.writestr(entry, (starter/f).read_text(encoding="utf-8").encode("utf-8"))
         if len(sys.argv)>1 and sys.argv[1]=="--package-only":
             continue
         project = Path(tmp) / lang
@@ -28,7 +31,10 @@ with tempfile.TemporaryDirectory() as tmp:
         if lang=="javascript":
             baseline=result
             run(project,"panelkit preview")
-            (site/"demo.html").write_bytes(next(project.glob("panelkit-*.html")).read_bytes().rstrip()+b"\n")
+            preview = next(project.glob("panelkit-*.html")).read_text(encoding="utf-8")
+            # Use invoice statuses and valid customer IDs in the sample records.
+            preview = preview.replace("status:['Active','Pending','Active','Inactive','Active'][i%5]", "status:['Draft','Paid'][i%2],customer:String(i)")
+            (site/"demo.html").write_bytes((preview.rstrip()+"\n").encode())
         if result!=baseline:
             raise ValueError(lang+" config differs from JS")
 (site/"samples.js").write_text("const samples = "+json.dumps(examples,indent=2)+";\n",encoding="utf-8")

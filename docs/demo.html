@@ -109,7 +109,7 @@ const role=cfg.role||'admin',model=()=>cfg.models?.[resource().name]||{},spec=f=
 const resources=cfg.resources.filter(r=>!cfg.models?.[r.name]?.roles?.length||cfg.models[r.name].roles.includes(role)),resource=()=>resources[index],search=$('input'),filter=$('#filter'),dialog=$('dialog'),form=$('form')
 const names=['Ava Stone','Noah Reed','Maya Chen','Arjun Rao','Ella Brooks','Leo Park','Sofia Vega','Jules Martin','Zara Khan','Theo Cole','Nina Patel','Alex Kim']
 const rows=resources.map(r=>live?[]:names.map((name,i)=>({id:String(i),values:r.fields.map(f=>({
- name,email:name.toLowerCase().replace(' ','.')+'@example.com',city:['London','Austin','Taipei','Mumbai'][i%4],status:['Active','Pending','Active','Inactive','Active'][i%5],
+ name,email:name.toLowerCase().replace(' ','.')+'@example.com',city:['London','Austin','Taipei','Mumbai'][i%4],status:['Draft','Paid'][i%2],customer:String(i),
  amount:(i+1)*125+'',due:'2026-12-25',enabled:i%2?'true':'false',customer_id:String(i),tag_id:String(i),notes:'**Welcome** to PanelKit',file:'',photo:'',items:JSON.stringify(['Consulting','Delivery']),product:['Desk lamp','Oak shelf','Canvas tote','Studio chair'][i%4]+' '+(i+1),sku:'PK-'+(1040+i),category:['Lighting','Storage','Accessories','Furniture'][i%4]
  }[f.toLowerCase()]??f+' '+(i+1)))})))
 function style(){
