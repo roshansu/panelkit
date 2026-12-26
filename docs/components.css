@@ -399,3 +399,53 @@ iframe {
     font-size: 10px;
   }
 }
+
+.frameworks {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 18px;
+  border: 1px solid var(--line);
+  background: var(--pale);
+  padding: 4px;
+  border-radius: 12px;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.frameworks button {
+  padding: 8px 15px;
+  font-weight: 700;
+  color: var(--body);
+  font-size: 13px;
+  border-radius: 8px;
+}
+.frameworks button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--bg);
+  box-shadow: 0 1px 4px #26212a22;
+}
+#bundle[hidden] {
+  display: none;
+}
+#bundle {
+  font-weight: 700;
+  color: var(--accent);
+  margin-block: 10px;
+}
+#install {
+  white-space: pre-wrap;
+}
+.copyline {
+  max-width: 100%;
+}
+@media (max-width: 480px) {
+  .frameworks button {
+    padding: 7px;
+    font-size: 11px;
+  }
+  #fileName {
+    font-size: 10px;
+  }
+  .code > div {
+    gap: 3px;
+  }
+}

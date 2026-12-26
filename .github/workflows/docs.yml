@@ -47,3 +47,4 @@ jobs:
           npm run build --prefix examples/ui
           git diff --exit-code -- docs/components.js docs/components.css docs/preview.css docs/component-index.js docs/component-licenses.txt
           npm test --prefix examples/ui -- http://127.0.0.1:8312/
+          node examples/ui/native-docs-test.mjs http://127.0.0.1:8312/

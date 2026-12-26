@@ -8,6 +8,78 @@ const iconsFor = {
   Tools: "Blocks",
   Hooks: "Braces",
 };
+let language = "react";
+const platforms = {
+  react: {
+    label: "React",
+    file: "App.jsx",
+    install: "npm install @panelkiit/react@1.7.0",
+    heading: "Install in a React project",
+    note: "Use React 18 or newer with CSS imports.",
+  },
+  java: {
+    label: "Spring Boot",
+    file: "Demo.java",
+    install: dependency,
+    heading: "Add to pom.xml → dependencies",
+    note: "JDK 17 and Maven. Extract the project, run mvn spring-boot:run, then open http://localhost:8080.",
+  },
+  dotnet: {
+    label: "ASP.NET Core",
+    file: "Program.cs",
+    install: "dotnet add package PanelKit --version 1.9.0",
+    heading: "Install in a .NET 8 web project",
+    note: "Use the .NET 8 SDK. Extract the project, run dotnet run --urls http://localhost:5080, then open that address.",
+  },
+};
+const suffix = () => (language === "react" ? "" : "/" + language);
+function platform() {
+  const spec = platforms[language];
+  el("install").textContent = spec.install;
+  el("setupLabel").textContent = spec.heading;
+  el("fileName").textContent = spec.file;
+  el("save").download = spec.file;
+  el("runNote").textContent = spec.note;
+  el("bundle").hidden = language === "react";
+  el("guide").href =
+    language === "react" ? "./#react/javascript" : "./#nativeui/" + language;
+  el("sdkName").textContent = spec.label;
+  el("sdkName").href = el("guide").href;
+  for (const b of document.querySelectorAll("[data-lang]"))
+    b.setAttribute("aria-pressed", String(b.dataset.lang === language));
+}
+el("bundle").onclick = () => {
+  const files =
+    language === "java"
+      ? {
+          "pom.xml": pom,
+          [javaFile]: source,
+          "src/main/resources/application.properties":
+            "server.address=127.0.0.1\n",
+        }
+      : { "Playground.csproj": project, "Program.cs": source };
+  const bytes = zipSync(
+    Object.fromEntries(
+      Object.entries(files).map(([path, content]) => [path, strToU8(content)]),
+    ),
+  );
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([bytes], { type: "application/zip" }),
+  );
+  link.download = "PanelKit-" + current.name + "-" + language + ".zip";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+};
+for (const b of document.querySelectorAll("[data-lang]"))
+  b.onclick = () => {
+    language = b.dataset.lang;
+    history.replaceState(null, "", "#" + current.name + suffix());
+    platform();
+    navigation();
+    adjacentLinks();
+    update();
+  };
 const names = catalog.map((c) => c.name);
 let current,
   options,
@@ -53,6 +125,7 @@ function navigation() {
     html +=
       '<a href="#' +
       c.name +
+      suffix() +
       '" ' +
       (c === current ? 'aria-current="page"' : "") +
       ">" +
@@ -107,7 +180,10 @@ function highlight(text) {
 }
 function update() {
   const literal = JSON.stringify(options, null, 2).replaceAll("\n", "\n  ");
-  source = current.source.replace("__OPTIONS__", () => literal);
+  const nodes = language === "react" ? null : tree(current.name, options);
+  source = nodes
+    ? nativeSource(language, nodes)
+    : current.source.replace("__OPTIONS__", () => literal);
   highlight(source);
   if (download) URL.revokeObjectURL(download);
   download = URL.createObjectURL(new Blob([source], { type: "text/plain" }));
@@ -116,7 +192,8 @@ function update() {
   frame.style.background = options.theme === "dark" ? "#10121a" : "#f7f8fc";
   if (root)
     root.render(
-      React.createElement(demos[current.name], {
+      React.createElement(nodes ? NativePage : demos[current.name], {
+        nodes,
         p: { ...options },
         key: ++revision,
       }),
@@ -174,8 +251,10 @@ function reset() {
   update();
 }
 function route() {
-  current =
-    catalog.find((c) => c.name === location.hash.slice(1)) || catalog[0];
+  const [name, lang] = location.hash.slice(1).split("/");
+  language = Object.hasOwn(platforms, lang) ? lang : "react";
+  platform();
+  current = catalog.find((c) => c.name === name) || catalog[0];
   el("find").value = "";
   navigation();
   el("nav").classList.remove("open");
@@ -186,17 +265,7 @@ function route() {
   el("intro").textContent = current.info;
   frame.title = current.name + " live preview";
   document.title = current.name + " · PanelKit UI";
-  const index = names.indexOf(current.name);
-  for (const [id, offset] of [
-    ["prev", -1],
-    ["next", 1],
-  ]) {
-    const adjacent = names[(index + offset + names.length) % names.length];
-    el(id).href = "#" + adjacent;
-    el(id).textContent =
-      (offset < 0 ? "← " : "") + adjacent + (offset > 0 ? " →" : "");
-  }
-  el("position").textContent = index + 1 + " / " + catalog.length;
+  adjacentLinks();
   el("stage").classList.remove("phone");
   el("device").setAttribute("aria-pressed", "false");
   el("deviceText").textContent = "Mobile";
@@ -247,3 +316,17 @@ route();
 frame.onload = attach;
 frame.srcdoc =
   '<!doctype html><html lang="en"><head><link rel="stylesheet" href="preview.css?v=1.8"><style>body{margin:0} ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#959aad66;border-radius:8px}</style></head><body><div id="mount"></div></body></html>';
+
+function adjacentLinks() {
+  const index = names.indexOf(current.name);
+  for (const [id, offset] of [
+    ["prev", -1],
+    ["next", 1],
+  ]) {
+    const adjacent = names[(index + offset + names.length) % names.length];
+    el(id).href = "#" + adjacent + suffix();
+    el(id).textContent =
+      (offset < 0 ? "← " : "") + adjacent + (offset > 0 ? " →" : "");
+  }
+  el("position").textContent = index + 1 + " / " + catalog.length;
+}

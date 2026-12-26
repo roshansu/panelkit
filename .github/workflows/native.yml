@@ -7,6 +7,48 @@ on:
 permissions:
   contents: read
 jobs:
+  component-hosts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build both distributions and compile the gallery examples
+        run: |
+          node sdk/assets.mjs
+          npm ci --prefix examples/ui --no-audit --no-fund
+          npm run build --prefix examples/ui
+          git diff --exit-code -- sdk/ui
+          node examples/ui/generate-hosts.mjs "$RUNNER_TEMP/playground"
+          mvn -B -ntp -f sdk/java/pom.xml clean install
+          mvn -B -ntp -f "$RUNNER_TEMP/playground/java/pom.xml" package
+          dotnet pack sdk/dotnet -c Release -o "$RUNNER_TEMP/packages"
+          dotnet publish "$RUNNER_TEMP/playground/dotnet" -o "$RUNNER_TEMP/host" -p:RestoreAdditionalProjectSources="$RUNNER_TEMP/packages"
+      - name: Test served pages and interactions
+        env:
+          BROWSER_CHANNEL: chromium
+        run: |
+          node examples/ui/node_modules/playwright-core/cli.js install chromium
+          java -jar "$RUNNER_TEMP/playground/java/target/playground-1.0.jar" --server.address=127.0.0.1 --server.port=8361 &
+          spring=$!
+          dotnet "$RUNNER_TEMP/host/Playground.dll" --urls http://127.0.0.1:8362 &
+          core=$!
+          trap 'kill "$spring" "$core" || true' EXIT
+          for port in 8361 8362; do
+            curl --retry 20 --retry-delay 2 --retry-connrefused -fsS "http://127.0.0.1:$port/Table" -o /dev/null
+          done
+          node examples/ui/host-test.mjs
   adapters:
     runs-on: ubuntu-latest
     timeout-minutes: 15

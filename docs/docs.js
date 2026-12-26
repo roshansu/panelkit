@@ -14,6 +14,7 @@ const pages={
  spring:['CRUD tutorials','Spring Boot','Layers','Build an authenticated order manager with Hibernate and H2.'],
  aspnet:['CRUD tutorials','ASP.NET Core','Database','Manage orders with Entity Framework Core and SQLite.'],
  deployment:['Deployment','Production setup','ShieldCheck','Deploy a database-backed Orders panel with mutual TLS and staff roles.'],
+ nativeui:['Building panels','Java & .NET UI','Blocks','Build an interactive panel in Spring Boot or ASP.NET Core. The SDK includes the browser renderer.'],
  react:['Building panels','React SDK','Layers','Build a dashboard, form and searchable table. Connect larger datasets with server pagination.'],
  resources:['Building panels','Resources','Box','Group records into resources with a name and a set of fields.'],
  forms:['Building panels','Forms & fields','FileText','Choose input types and constrain the values people can enter.'],
@@ -25,7 +26,7 @@ const pages={
 }
 let lang='javascript',slug='installation',headings=[]
 const hostFor=l=>Object.keys(hosts).find(k=>hosts[k].lang===l)
-const link=(id,l=lang)=>'#'+id+'/'+(hosts[id]?.lang||l)+(id==='deployment'&&Object.hasOwn(engines,location.hash.split('/')[2])?'/'+location.hash.split('/')[2]:'')
+const link=(id,l=lang)=>'#'+id+'/'+(id==='nativeui'&&l==='javascript'?'java':hosts[id]?.lang||l)+(id==='deployment'&&Object.hasOwn(engines,location.hash.split('/')[2])?'/'+location.hash.split('/')[2]:'')
 const badge={javascript:'<b class="js">JS</b>',java:'<svg width="23" height="25" viewBox="0 0 24 28" fill="none" stroke-linecap="round" stroke-width="1.7"><path stroke="#ee5520" d="M14 1c2 5-10 6-3 12M18 5q-9 5-4 8"/><path stroke="#317ba7" d="M7 14q-8 3 10 2M6 18q1 6 11 2M19 15q6-1 0 5M4 22q-6 4 16 2M8 27q12 0 14-3"/></svg>',dotnet:'<b class="net">.NET</b>'}
 function highlight(s){
  return s.split(/("[^"\n]*"|\b(?:import|from|const|var|using|class|public|throws|static|void|new|String|Panel|Field|Resource|Files|Path|System|Exception)\b|\b\w+(?=\())/g).map((t,i)=>i%2?'<span class="'+(t.startsWith('"')?'str':/^[A-Z]/.test(t)?'type':'key')+'">'+escapeHtml(t)+'</span>':escapeHtml(t)).join('')
@@ -45,7 +46,41 @@ const snippets={
  actions:['.action("Mark paid", "Status", "Paid")','The arguments are the button label, the target field and the replacement value. This action changes the status only. It does not process a payment.','Create a draft invoice, then use Mark paid on its row and check the new status. Authorize updates in the backend before using real data.'],
  widgets:['.widget("Revenue", "sum", "Amount")','The widget displays a label and sums the numeric Amount field. Draft invoices count toward the total too.','Add an invoice with an amount of 25 and check the change in the total. For cash collected, filter paid invoices in your backend.']
 }
+function galleryLink(){
+ return "components.html#Table"+(lang==="javascript"?"":"/"+lang)
+}
+function nativeGuide(){
+ const java=lang==='java'
+ const heading=java?'Spring Boot':'ASP.NET Core'
+ const start=java?'mvn spring-boot:run':'dotnet run --urls http://localhost:5080'
+ const url=java?'http://localhost:8080':'http://localhost:5080'
+ const install=java?`<dependency>
+  <groupId>io.github.roshansu</groupId>
+  <artifactId>panelkit-spring</artifactId>
+  <version>1.9.0</version>
+</dependency>`:'dotnet add package PanelKit --version 1.9.0'
+ const snippet=java?`@GetMapping("/dashboard")
+public ResponseEntity<String> dashboard() {
+    return Ui.page(Ui.adminPanel().set("brand", "Studio")
+        .set("accent", "#635bff")
+        .add(Ui.statCard().set("title", "Orders").set("value", 240),
+             Ui.chart().set("title", "Sales")
+               .set("data", List.of(10, 24, 12, 37))));
+}`:`app.MapGet("/dashboard", () =>
+    Ui.Page(Ui.AdminPanel().Set("brand", "Studio")
+        .Set("accent", "#635bff")
+        .Add(Ui.StatCard().Set("title", "Orders").Set("value", 240),
+             Ui.Chart().Set("title", "Sales")
+               .Set("data", new[] {10, 24, 12, 37}))));`
+ return h('Run the first example')+p('Install '+(java?'JDK 17 and Maven':'the .NET 8 SDK')+'. Open the <a href="'+galleryLink()+'">'+heading+' playground</a>. Select any component, customize it and choose Download starter ZIP. Extract the archive and run this command from the project folder.')+code(start)+p('Open <a href="'+url+'">'+url+'</a>. The starter serves sample data on your machine. No Node.js build or external script host is needed.')+
+ h('Add the SDK to an existing app')+p(java?'Add this dependency to the dependencies section of your Spring Boot 3.5 pom.xml. The sample disables database auto-configuration because it uses in-memory rows. Keep your existing datasource in a database-backed app.':'Run the following in your ASP.NET Core project. The examples use .NET 8 minimal APIs.')+code(install,java?'pom.xml':'Terminal')+
+ h('Compose a dashboard')+p(java?'In a REST controller, import dev.panelkit.Ui, java.util.List, org.springframework.http.ResponseEntity and org.springframework.web.bind.annotation.GetMapping. Add this method.':'Add using PanelKit at the top of Program.cs, then register the route before app.Run().')+code(snippet,java?'DashboardController.java':'Program.cs')+
+ h('Customize the component tree')+p('Call '+(java?'set and add':'Set and Add')+' to configure properties and nest components. The first component supplies the theme, accent and radius. Set tokens to a map of CSS variables, such as paper, ink, line and font. For a table, supply rows with stable IDs and columns matching their keys. Send only the data the current user may read.')+
+ h('Connect a backend')+p('The renderer uses the same browser components as the React SDK. The gallery has 36 component builders and two helpers for panel context and resource loading. Select a framework to see the exact Java or C# builder calls. Preview settings reset local state. Table actions, media selection and layout editing are local until the application persists them.')+p('To submit a form, set its action to a same-origin path starting with a slash, give each field a name and set submitLabel. Configure authentication, authorization, request validation and CSRF protection in your host. The standalone examples have no login or write endpoint.')+
+ h('Explore more examples')+p(['Form','Chart','Calendar','Kanban','MediaManager','FormBuilder','useResource'].map(n=>'<a href="components.html#'+n+'/'+lang+'">'+n+'</a>').join(' · '))
+}
 function article(){
+ if(slug==='nativeui')return nativeGuide()
  if(slug==='react')return note('<a href="components.html">Explore all 36 UI components and two hooks</a> with live previews, customization and copyable React code.')+h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.7.0')+
  h('Build a catalog')+p('Render this component in a React project that supports CSS imports. Add a product, then search and sort the list. This first example keeps changes in memory until you reload.')+code(`import { useState } from 'react'
 import { AdminPanel, Dashboard, StatCard, Chart, Widget,
@@ -124,7 +159,7 @@ export function Catalog(){
  const download='<a class="download" href="'+lang+'.zip" download>'+icons.Download+'Download '+label+' project</a>'
  const local=()=>h('Preview the panel')+p('With the '+go('cli','PanelKit CLI')+' installed, run this from the folder containing <code>panelkit.json</code>.')+code('panelkit preview')+p('Open the HTML file printed by the command. The preview uses temporary records that reset on reload. You can also try the same configuration here.')+preview
  const build=()=>h('Run the example')+p('Run from the project root. This writes <code>panelkit.json</code> in the current directory, replacing any existing copy.')+code(run)+p('Check the resources array for <strong>Customers</strong> and <strong>Invoices</strong>. The postgres setting describes the intended database. This example needs no database connection.')
- if(slug==='installation')return note('<a href="components.html">Explore the live React component library</a> and copy a customized example.')+h('Requirements')+p('You’ll need <a href="'+tools+'">'+req+'</a>'+(lang==='java'?' (<a href="https://maven.apache.org/download.cgi">get Maven</a>)':'')+'. Check your versions in a terminal.')+code(check)+h('Install PanelKit')+p('Start in an empty project folder. '+(lang==='java'?'Save this Maven project as <code>pom.xml</code>, then resolve dependencies.':lang==='dotnet'?'Create a console app and add the PanelKit package.':'Initialize a Node.js project and install the official SDK.'))+(lang==='java'?code(project,manifest):'')+code(install)+note('This guide uses SDK <strong>1.2.0</strong> from <a href="'+url+'">'+registry+'</a>.'+(lang==='javascript'?' The scope <code>@panelkiit</code> has two i’s.':''))+h('Create your first panel')+p('Save the following as <code>'+file+'</code>'+(lang==='java'?' (create the source folders first)':lang==='dotnet'?' (replace the generated contents)':'')+'. Or extract the complete project into a separate folder and '+go('example','follow the walkthrough')+'.')+download+code(source,file)+build()+local()
+ if(slug==='installation')return note('<a href="'+galleryLink()+'">Try the live UI components</a> and copy a customized example for '+label+'. '+(lang==='javascript'?'':go('nativeui','Set up the v1.9 UI SDK')+'. The starter below uses the earlier core SDK.'))+h('Requirements')+p('You’ll need <a href="'+tools+'">'+req+'</a>'+(lang==='java'?' (<a href="https://maven.apache.org/download.cgi">get Maven</a>)':'')+'. Check your versions in a terminal.')+code(check)+h('Install PanelKit')+p('Start in an empty project folder. '+(lang==='java'?'Save this Maven project as <code>pom.xml</code>, then resolve dependencies.':lang==='dotnet'?'Create a console app and add the PanelKit package.':'Initialize a Node.js project and install the official SDK.'))+(lang==='java'?code(project,manifest):'')+code(install)+note('This guide uses SDK <strong>1.2.0</strong> from <a href="'+url+'">'+registry+'</a>.'+(lang==='javascript'?' The scope <code>@panelkiit</code> has two i’s.':''))+h('Create your first panel')+p('Save the following as <code>'+file+'</code>'+(lang==='java'?' (create the source folders first)':lang==='dotnet'?' (replace the generated contents)':'')+'. Or extract the complete project into a separate folder and '+go('example','follow the walkthrough')+'.')+download+code(source,file)+build()+local()
  if(slug==='example')return h('Get the starter')+p('Install '+req+' using the '+go('installation','installation guide')+'. Extract this ZIP and open a terminal in the extracted folder.')+download+code((lang==='javascript'?'npm install':lang==='java'?'mvn dependency:resolve':'dotnet restore'))+h('Read the source')+p('The Customers resource defines contact details. Invoices adds a customer picker, a status action and an amount summary.')+code(source,file)+build()+local()+h('Try the workflow')+p('Create a customer, then add a draft invoice for that customer. Enter 100 for Amount. Save and choose Mark paid. Check that Status changes to Paid and the sum stays the same.')
  if(slug==='cli')return h('Install the CLI')+p('Use the command for your operating system. The installer selects the platform binary. Review the <a href="'+base+'/blob/main/install.ps1">PowerShell</a> or <a href="'+base+'/blob/main/install.sh">shell installer</a> before running it.')+code('irm https://raw.githubusercontent.com/roshansu/panelkit/main/install.ps1 | iex','Windows · PowerShell')+code('curl -fsSL https://raw.githubusercontent.com/roshansu/panelkit/main/install.sh | sh','macOS & Linux')+h('Verify installation')+p('Open a new terminal to pick up changes to PATH.')+code('panelkit version')+note('The v1.2.0 binaries do not have a Windows publisher signature or Apple notarization. Follow your organization’s software policy.')+h('Generate a configuration')+p('Follow '+go('example')+' to write the invoice configuration. For a separate blank project, run this command in a new folder instead.')+code('panelkit init')+local()
  if(snippets[slug]){
@@ -138,18 +173,19 @@ function render(){
  const [id,l]=location.hash.slice(1).split('/')
  slug=Object.hasOwn(pages,id)?id:'installation'
  lang=hosts[slug]?.lang || (Object.hasOwn(langs,l)?l:'javascript')
+ if(slug==='nativeui'&&lang==='javascript')lang='java'
  headings=[]
  const [group,title,,intro]=pages[slug]
  document.title=title+' · '+langs[lang][0]+' · PanelKit Docs'
  let last=''
  $('nav').innerHTML=Object.entries(pages).map(([k,[g,t,i]])=>{
- const ui=k==='react'?'<a href="components.html">'+icons.Blocks+'UI components<small>Live</small></a>':''
+ const ui=k==='nativeui'?'<a href="'+galleryLink()+'">'+icons.Blocks+'UI components<small>Live</small></a>':''
  const label=last===g?'':'<strong>'+g+'</strong>';last=g
  return label+ui+'<a href="'+link(k)+'" '+(slug===k?'aria-current="page"':'')+'>'+icons[i]+t+'</a>'
  }).join('')+'<a class="live" target="_blank" href="demo.html?v=1.3" rel="noopener">'+icons.Play+'Live demo'+icons.ArrowUpRight+'</a>'
  let next=slug==='cli'?hostFor(lang):Object.keys(pages)[Object.keys(pages).indexOf(slug)+1]||'installation'
  $('content').innerHTML='<div class="hero"><div class="crumb">'+group+icons.ChevronRight+'</div><h1>'+title+'</h1><p>'+intro+'</p></div>'+
- (['cli','react'].includes(slug)?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(hosts[slug]?hostFor(k):slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+
+ (['cli','react'].includes(slug)?'':'<div class="langs" aria-label="SDK language">'+Object.keys(langs).filter(k=>slug!=='nativeui'||k!=='javascript').map(k=>'<a '+(k===lang?'aria-current="true"':'')+' href="'+link(hosts[slug]?hostFor(k):slug,k)+'">'+badge[k]+langs[k][0]+'</a>').join('')+'</div>')+
  article()+(slug==='installation'||slug==='example'?note('Ready for a database? '+go(hostFor(lang),'Build a working CRUD app with authentication and role permissions')+'.'):'')+'<footer><a href="'+base+'/tree/main/docs">View source '+icons.ArrowUpRight+'</a><a href="'+link(next)+'">'+pages[next][1]+icons.ArrowRight+'</a></footer>'
  $('toc').innerHTML='<strong>'+icons.List+'On this page</strong>'+headings.map((t,i)=>'<button data-index="'+(i+1)+'">'+t+'</button>').join('')+'<hr><a href="'+base+'/issues">'+icons.CircleHelp+'Get help '+icons.ArrowUpRight+'</a>'
  $('nav').classList.remove('open')
@@ -193,8 +229,9 @@ function search(){
  }
  }
  }
+ const uiLang=/asp\.net|dotnet|c#|\.net/.test(q)?'dotnet':/spring|\bjava\b/.test(q)?'java':lang
  for(const [name,group] of window.panelExamples||[]){
- if(q&&q.split(/\s+/).every(w=>('react ui component '+name+' '+group).toLowerCase().includes(w)))rows.push('<a href="components.html#'+name+'">'+icons.Blocks+name+'<small>Live UI</small></a>')
+ if(q&&q.split(/\s+/).every(w=>('react java spring boot c# dotnet asp.net core ui component '+name+' '+group).toLowerCase().includes(w)))rows.push('<a href="components.html#'+name+(uiLang==='javascript'?'':'/'+uiLang)+'">'+icons.Blocks+name+'<small>Live UI</small></a>')
  }
  $('matches').innerHTML=rows.join('')||'<p>No matches. Try “forms” or “CLI”.</p>'
 }

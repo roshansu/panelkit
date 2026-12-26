@@ -1,8 +1,13 @@
 # PanelKit
 
+[Live UI components](https://roshansu.github.io/panelkit/components.html) · [Spring Boot 1.9](https://roshansu.github.io/panelkit/#nativeui/java) · [ASP.NET Core 1.9](https://roshansu.github.io/panelkit/#nativeui/dotnet)
+
+Choose your framework in the component gallery to copy source or download a starter project. The Java and .NET packages include the browser renderer. The CLI, JavaScript core and React packages keep their independent versions.
+
+
 Build an admin panel from resource definitions in Java, JavaScript/TypeScript or C#. Run it as a standalone Go server or mount it in Spring Boot, Express or ASP.NET Core.
 
-[Documentation v1.5](https://roshansu.github.io/panelkit/) · [Live demo](https://roshansu.github.io/panelkit/demo.html?v=1.3) · [Guide sources](V15.md)
+[Documentation v1.9](https://roshansu.github.io/panelkit/) · [Live demo](https://roshansu.github.io/panelkit/demo.html?v=1.3) · [Guide sources](V15.md)
 
 ## Deploy Orders
 
@@ -19,10 +24,10 @@ Each project includes local HTTPS, authentication and server-enforced viewer, ed
 ## SDK packages
 
 - JavaScript uses `npm install @panelkiit/core@1.2.0` (two i’s in the npm scope).
-- .NET uses `dotnet add package PanelKit --version 1.2.0`.
-- Java uses `io.github.roshansu:panelkit-spring:1.2.0`.
+- .NET uses `dotnet add package PanelKit --version 1.9.0`.
+- Java uses `io.github.roshansu:panelkit-spring:1.9.0`.
 
-## Install v1.2.0
+## Install the v1.2.0 CLI
 
 PanelKit is open source under the [MIT License](LICENSE). Git, Go and Node.js are unnecessary for the CLI. Review the installer before execution.
 

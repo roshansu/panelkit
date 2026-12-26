@@ -1,6 +1,7 @@
 import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { build } from "esbuild";
 import { format } from "prettier";
+import "./native-build.mjs";
 import { catalog } from "./catalog.mjs";
 import * as SDK from "@panelkiit/react";
 import assert from "node:assert/strict";
@@ -45,6 +46,7 @@ const registry = catalog.map((c) => c.name + ":Demo" + c.name).join(",");
 const entry =
   imports +
   'import {createRoot} from "react-dom/client";\n' +
+  'import {NativePage} from "./native.jsx"; import {tree,nativeSource,dependency,pom,project,javaFile} from "./native-code.mjs"; import {zipSync,strToU8} from "fflate";\n' +
   entries.join("\n") +
   "const demos={" +
   registry +
@@ -64,7 +66,7 @@ write(out + "components.css", text("site.css"));
 write(out + "preview.css", text("node_modules/@panelkiit/react/styles.css"));
 write(
   out + "component-licenses.txt",
-  ["react", "react-dom", "scheduler", "@panelkiit/react"]
+  ["react", "react-dom", "scheduler", "@panelkiit/react", "fflate"]
     .map((n) => n + "\n" + text("node_modules/" + n + "/LICENSE"))
     .join("\n"),
 );

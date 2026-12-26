@@ -53,8 +53,8 @@ jobs:
           npm install --prefix sdk/react --no-save --ignore-scripts react@19 react-dom@19
           node --test sdk/react/test.mjs
           mvn -B -ntp -f sdk/java/pom.xml -Pcentral clean package
-          test -s sdk/java/target/panelkit-spring-1.2.0-sources.jar
-          test -s sdk/java/target/panelkit-spring-1.2.0-javadoc.jar
+          test -s sdk/java/target/panelkit-spring-1.9.0-sources.jar
+          test -s sdk/java/target/panelkit-spring-1.9.0-javadoc.jar
           dotnet pack sdk/dotnet -c Release -o artifacts
           dotnet list sdk/dotnet/PanelKit.csproj package --vulnerable --include-transitive --format json > nuget.json
           jq -e '[.projects[].frameworks[]? | (.topLevelPackages[]?, .transitivePackages[]?) | .vulnerabilities[]?] | length == 0' nuget.json
