@@ -76,3 +76,26 @@ export function Catalog(){
 ```
 
 Supply a same-origin JSON endpoint returning rows and total. Pages start at zero. Enforce permissions, sort allowlists and page limits on the server. Pass {delay:150} as the second hook argument to debounce searches, change revision or call refresh after writes. Use null to pause. The hook cancels superseded requests. VirtualList requires fixed pixel heights. Style the rendered rows in your application.
+
+
+## Responsive forms and records in the local SDK
+
+Pass `stacked` to Table for labeled rows at widths up to 760px. String column labels become mobile field labels. Columns with custom React labels use their key. Sorting remains available above the records. Omit the prop to retain horizontal scrolling.
+
+Use Form with `className="drawerform"` inside Drawer. The optional heading, description and actions slots keep the field area separate from the controls. Actions sit at the bottom on tall screens and follow the fields when the content needs to scroll.
+
+```jsx
+<Drawer aria-label="New coupon" onClose={close}>
+  <Form className="drawerform" heading="New coupon"
+    description="Choose a code and discount."
+    onValues={save}
+    actions={<>
+      <Button type="button" onClick={close}>Cancel</Button>
+      <Button className="primary" type="submit">Save coupon</Button>
+    </>}>
+    <SchemaFields fields={fields} />
+  </Form>
+</Drawer>
+```
+
+Run `npm run build` in the SDK after editing React source. Reinstall the local file dependency in consuming apps with `npm ci`, then rebuild each app.

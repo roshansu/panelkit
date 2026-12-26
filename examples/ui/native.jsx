@@ -154,6 +154,7 @@ function Node({ node }) {
       return (
         <UI.Card>
           <UI.Table
+            stacked={p.stacked}
             rows={p.rows ?? []}
             rowKey={(r) => r[p.rowKey ?? "id"]}
             columns={p.columns ?? Object.keys(p.rows?.[0] ?? {})}
@@ -533,11 +534,28 @@ function Node({ node }) {
             </UI.Confirmation>
           ) : (
             <Dialog open={!!state} aria-label={title} onClose={close}>
-              <div style={{ padding: 24 }}>
-                <h2>{title}</h2>
-                {text}
-                <UI.Button onClick={close}>{p.action ?? "Close"}</UI.Button>
-              </div>
+              {kind === "Drawer" ? (
+                <UI.Form
+                  className="drawerform"
+                  heading={title}
+                  description={text}
+                  actions={
+                    <UI.Button
+                      type="button"
+                      className="primary"
+                      onClick={close}
+                    >
+                      {p.action ?? "Close"}
+                    </UI.Button>
+                  }
+                />
+              ) : (
+                <div style={{ padding: 24 }}>
+                  <h2>{title}</h2>
+                  {text}
+                  <UI.Button onClick={close}>{p.action ?? "Close"}</UI.Button>
+                </div>
+              )}
             </Dialog>
           )}
           <output>{notice}</output>

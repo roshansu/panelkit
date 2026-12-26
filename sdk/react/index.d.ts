@@ -126,6 +126,9 @@ export const Notification: Component<
 >;
 export const Form: Component<
   Props<"form"> & {
+    heading?: ReactNode;
+    description?: ReactNode;
+    actions?: ReactNode;
     onValues?: (values: FormData, event: FormEvent<HTMLFormElement>) => void;
   }
 >;
@@ -182,6 +185,7 @@ export function Table<T>(
     sortable?: boolean;
     searchable?: boolean;
     filters?: { key: string; label: string; options: Option[] }[];
+    stacked?: boolean;
     paginated?: boolean;
     pageSize?: number;
     bulkActions?: { label: string; run: (rows: T[]) => void }[];

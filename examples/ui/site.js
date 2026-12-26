@@ -13,9 +13,9 @@ const platforms = {
   react: {
     label: "React",
     file: "App.jsx",
-    install: "npm install @panelkiit/react@1.7.0",
-    heading: "Install in a React project",
-    note: "Use React 18 or newer with CSS imports.",
+    install: "npm install --install-links ./panelkit/sdk/react",
+    heading: "Install from the PanelKit source folder",
+    note: "In a React 18+ project, first run git clone --depth 1 https://github.com/roshansu/panelkit.git then run the install command above. The npm release predates these layouts.",
   },
   java: {
     label: "Spring Boot",
@@ -315,7 +315,7 @@ window.addEventListener("hashchange", route);
 route();
 frame.onload = attach;
 frame.srcdoc =
-  '<!doctype html><html lang="en"><head><link rel="stylesheet" href="preview.css?v=1.8"><style>body{margin:0} ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#959aad66;border-radius:8px}</style></head><body><div id="mount"></div></body></html>';
+  '<!doctype html><html lang="en"><head><link rel="stylesheet" href="preview.css?v=2.0.1"><style>body{margin:0} ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#959aad66;border-radius:8px}</style></head><body><div id="mount"></div></body></html>';
 
 function adjacentLinks() {
   const index = names.indexOf(current.name);

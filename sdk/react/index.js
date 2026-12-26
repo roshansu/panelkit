@@ -497,8 +497,16 @@ function Confirmation({
     ] })
   ] }) });
 }
-function Form({ onValues, onSubmit, children, ...props }) {
-  return /* @__PURE__ */ jsx(
+function Form({
+  onValues,
+  onSubmit,
+  heading,
+  description,
+  actions,
+  children,
+  ...props
+}) {
+  return /* @__PURE__ */ jsxs(
     "form",
     {
       ...props,
@@ -509,7 +517,14 @@ function Form({ onValues, onSubmit, children, ...props }) {
         } else if (!onSubmit) e.preventDefault();
         onSubmit?.(e);
       },
-      children
+      children: [
+        heading && /* @__PURE__ */ jsxs("div", { className: "pk-form-heading", children: [
+          /* @__PURE__ */ jsx("h2", { children: heading }),
+          description && /* @__PURE__ */ jsx("p", { children: description })
+        ] }),
+        children,
+        actions && /* @__PURE__ */ jsx("div", { className: "pk-form-actions", children: actions })
+      ]
     }
   );
 }
@@ -944,6 +959,7 @@ function Table({
   sortable = false,
   searchable = false,
   filters = [],
+  stacked = false,
   paginated = false,
   pageSize = 10,
   bulkActions = [],
@@ -1029,7 +1045,7 @@ function Table({
         a.label
       ))
     ] }),
-    /* @__PURE__ */ jsxs2("table", { children: [
+    /* @__PURE__ */ jsxs2("table", { className: stacked ? "pk-stacked" : void 0, children: [
       /* @__PURE__ */ jsx2("thead", { children: /* @__PURE__ */ jsxs2("tr", { children: [
         bulkActions.length > 0 && /* @__PURE__ */ jsx2("th", { children: /* @__PURE__ */ jsx2(
           "input",
@@ -1088,7 +1104,10 @@ function Table({
                 )
               }
             ) }),
-            cols.map((c) => /* @__PURE__ */ jsx2("td", { children: c.render ? c.render(r, get(r, c)) : get(r, c) }, c.key))
+            cols.map((c) => /* @__PURE__ */ jsxs2("td", { children: [
+              stacked && /* @__PURE__ */ jsx2("span", { "aria-hidden": "true", className: "pk-cell-label", children: typeof c.label === "string" ? c.label : c.key }),
+              c.render ? c.render(r, get(r, c)) : get(r, c)
+            ] }, c.key))
           ]
         },
         rowKey(r)

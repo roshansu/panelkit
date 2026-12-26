@@ -30,6 +30,7 @@ export function tree(name, p) {
         return node(name, {
           rows,
           columns: ["name", "status", "price"],
+          stacked: p.stacked,
           pageSize: p.pageSize,
           searchable: p.searchable,
           sortable: p.sortable,

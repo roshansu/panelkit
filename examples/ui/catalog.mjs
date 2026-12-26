@@ -12,8 +12,9 @@ const rows = `const rows = [
 ]`;
 add(
   "Table",
-  "Search the catalog, sort a column or select products to run a bulk action.",
+  "Search, sort and select products. Switch to phone preview to see labeled rows, then turn off Stacked to compare the compact table.",
   {
+    stacked: true,
     pageSize: [3, 2, 5],
     searchable: true,
     sortable: true,
@@ -26,7 +27,7 @@ const [message,setMessage]=useState("")
 //view
 <UI.Card>
 <style>{"@media(max-width:450px){.sample table :is(td,th){padding:10px 4px;font-size:12px}.sample .filters input{width:100%}.sample table .pill{font-size:10px;padding:3px 6px}.sample td b{font-size:12px}.sample .filters{gap:6px}}"}</style>
-<UI.Table rows={rows} searchable={p.searchable} sortable={p.sortable} paginated pageSize={p.pageSize}
+<UI.Table rows={rows} stacked={p.stacked} searchable={p.searchable} sortable={p.sortable} paginated pageSize={p.pageSize}
  filters={p.filters?[{key:"status",label:"All statuses",options:["Active","Draft"]}]:[]}
  bulkActions={p.bulkActions?[{label:"Select",run:items=>setMessage(items.map(r=>r.name).join(", "))}]:[]}
  columns={[
@@ -302,7 +303,24 @@ const [open,set]=useState(false)
 //view
 <><UI.Button className="primary" onClick={()=>set(true)}>Show notification</UI.Button>{open&&<UI.Notification duration={p.duration} onClose={()=>set(false)}>{p.message}</UI.Notification>}</>`,
 );
-for (const name of ["Modal", "Drawer"]) {
+add(
+  "Drawer",
+  "Open a responsive order summary. Try the phone preview to check the heading, spacing and footer actions.",
+  { title: "Order summary", action: "Done" },
+  `
+const [open,set]=useState(false)
+//view
+<>
+<UI.Button className="primary" onClick={()=>set(true)}>Open drawer</UI.Button>
+<UI.Drawer open={open} onClose={()=>set(false)} aria-label={p.title}>
+  <UI.Form className="drawerform" heading={p.title} description="2 items · $48.00"
+    actions={<UI.Button type="button" className="primary" onClick={()=>set(false)}>{p.action}</UI.Button>}>
+    <UI.Badge value="Paid"/>
+  </UI.Form>
+</UI.Drawer>
+</>`,
+);
+for (const name of ["Modal"]) {
   add(
     name,
     "Open the " +

@@ -372,7 +372,15 @@ export function Confirmation({
     </Modal>
   );
 }
-export function Form({ onValues, onSubmit, children, ...props }) {
+export function Form({
+  onValues,
+  onSubmit,
+  heading,
+  description,
+  actions,
+  children,
+  ...props
+}) {
   return (
     <form
       {...props}
@@ -384,7 +392,14 @@ export function Form({ onValues, onSubmit, children, ...props }) {
         onSubmit?.(e);
       }}
     >
+      {heading && (
+        <div className="pk-form-heading">
+          <h2>{heading}</h2>
+          {description && <p>{description}</p>}
+        </div>
+      )}
       {children}
+      {actions && <div className="pk-form-actions">{actions}</div>}
     </form>
   );
 }

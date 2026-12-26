@@ -12,6 +12,7 @@ export function Table({
   sortable = false,
   searchable = false,
   filters = [],
+  stacked = false,
   paginated = false,
   pageSize = 10,
   bulkActions = [],
@@ -111,7 +112,7 @@ export function Table({
           ))}
         </div>
       )}
-      <table>
+      <table className={stacked ? "pk-stacked" : undefined}>
         <thead>
           <tr>
             {bulkActions.length > 0 && (
@@ -187,6 +188,11 @@ export function Table({
               )}
               {cols.map((c) => (
                 <td key={c.key}>
+                  {stacked && (
+                    <span aria-hidden="true" className="pk-cell-label">
+                      {typeof c.label === "string" ? c.label : c.key}
+                    </span>
+                  )}
                   {c.render ? c.render(r, get(r, c)) : get(r, c)}
                 </td>
               ))}

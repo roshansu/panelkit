@@ -30,6 +30,24 @@ try {
     await loc(".kpi").evaluate((el) => getComputedStyle(el).borderRadius),
     "22px",
   );
+  for (const width of [320, 375, 430, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const clipped = await page.evaluate(() => {
+      const selectors =
+        "html, main, header, .box, .pk-row, .fields, .pk-month, .pk-board, .pk-gallery, [role=tablist], [role=toolbar], .filters, .metrics";
+      return [...document.querySelectorAll(selectors)]
+        .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 2)
+        .map((el) => [
+          el.className || el.tagName,
+          el.scrollWidth - el.clientWidth,
+        ]);
+    });
+    assert.deepEqual(
+      clipped,
+      [],
+      "Overflow at " + width + "px: " + JSON.stringify(clipped),
+    );
+  }
   await loc("aside button").click();
   await output("home");
   assert.match(await loc("aside").textContent(), /◆/);
@@ -99,12 +117,10 @@ try {
   await click("Remove leaf.png");
   assert.equal(await loc(".pk-gallery article").count(), 0);
   const rows = loc(".pk-row[draggable]");
-  await rows
-    .first()
-    .dragTo(rows.last(), {
-      sourcePosition: { x: 5, y: 5 },
-      targetPosition: { x: 5, y: 5 },
-    });
+  await rows.first().dragTo(rows.last(), {
+    sourcePosition: { x: 5, y: 5 },
+    targetPosition: { x: 5, y: 5 },
+  });
   assert.equal(await label("Field label").first().inputValue(), "Color");
   await click("Add field");
   await label("Field label").last().fill("Flavor");

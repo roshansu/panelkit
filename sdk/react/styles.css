@@ -1656,4 +1656,319 @@
       padding-left: 68px;
     }
   }
+  .pk-cell-label {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .pk-stacked,
+    .pk-stacked :is(thead, tbody, tr) {
+      display: block;
+      width: 100%;
+    }
+    .pk-stacked thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 0 var(--pk-inset);
+      background: var(--soft);
+      gap: 0 14px;
+    }
+    .pk-stacked thead th {
+      border: 0;
+      padding: 0;
+      font-size: 12px;
+    }
+    .pk-stacked thead th button {
+      min-height: 40px;
+      gap: 4px;
+    }
+    .pk-stacked th:not(:has(button, input)) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .pk-stacked tbody tr {
+      border-top: 1px solid var(--line);
+      padding: 12px var(--pk-inset);
+    }
+    .pk-stacked tbody tr td {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      max-width: none;
+      padding: 5px 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: right;
+      border: 0;
+      font-size: 14px;
+    }
+    .pk-stacked .pk-cell-label {
+      display: inline;
+      flex: none;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--mute);
+    }
+    .pk-stacked tbody td:has(> .btn) {
+      padding: 10px 0 3px;
+      flex-wrap: wrap;
+    }
+    .pk-stacked td:has(> .btn) .pk-cell-label {
+      display: none;
+    }
+    .pk-stacked tbody td > .btn {
+      flex: 1;
+      min-height: 40px;
+      margin: 0;
+    }
+  }
+
+  /* Shared layout rhythm for embedded panels and standalone screens. */
+  --pk-inset: var(--padding, clamp(16px, 2.2vw, 24px));
+  --pk-space: var(--gap, 16px);
+  color-scheme: light;
+  &.dark {
+    color-scheme: dark;
+  }
+  :is(
+      .workspace,
+      main,
+      .box,
+      .fields,
+      .pk-board,
+      .pk-gallery,
+      .pk-row,
+      [role="tabpanel"]
+    )
+    > * {
+    min-width: 0;
+  }
+  .btn {
+    display: inline-flex;
+    max-width: 100%;
+  }
+  aside > .pk-pad:first-child {
+    padding: 23px 12px;
+    font-size: 17px;
+    letter-spacing: -0.45px;
+    overflow-wrap: anywhere;
+  }
+  header:has(.pk-page-title) {
+    gap: 10px;
+  }
+  .pk-toolbar > .pill:first-child,
+  header .pk-page-title {
+    background: none;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.35px;
+    margin-right: auto;
+    padding: 0;
+  }
+  .pk-toolbar > .pill:first-child::before,
+  header .pk-page-title::before {
+    display: none;
+  }
+  .box > .pk-toolbar {
+    padding: 16px var(--pk-inset);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    justify-content: space-between;
+  }
+  .scroll {
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+  }
+  .scroll > :is(.filters, nav[aria-label="Pagination"]) {
+    position: sticky;
+    left: 0;
+    width: 100%;
+    padding: 12px var(--pk-inset);
+    background: var(--paper);
+  }
+  .scroll > .filters {
+    border-top: 1px solid var(--line);
+  }
+  .filters :is(input, select) {
+    min-height: 38px;
+    flex: 0 1 auto;
+  }
+  .scroll nav[aria-label="Pagination"] {
+    border-top: 1px solid var(--line);
+    justify-content: flex-end;
+  }
+  .scroll td > .btn {
+    min-height: 33px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .scroll td > .btn + .btn {
+    margin-left: 4px;
+  }
+  .scroll td:has(> .btn) {
+    padding-block: 10px;
+  }
+  .scroll tbody tr:hover {
+    background: var(--soft);
+  }
+  .scroll .empty {
+    padding: 28px var(--pk-inset);
+  }
+  .box > form:not(.drawerform) {
+    display: grid;
+    gap: var(--pk-space);
+  }
+  form :is(input, select, textarea) {
+    max-width: 100%;
+  }
+  form :is(input, select, textarea):focus-visible {
+    border-color: var(--accent);
+    outline: 3px solid color-mix(in srgb, var(--accent) 18%, transparent);
+    outline-offset: 0;
+  }
+  .fields {
+    gap: 20px 16px;
+  }
+  dialog {
+    overscroll-behavior: contain;
+  }
+  dialog:not(.center) {
+    margin: 0 0 0 auto;
+  }
+  dialog.center {
+    margin: auto;
+    max-height: calc(100dvh - 32px);
+  }
+  dialog > .drawerform {
+    height: auto;
+    min-height: 100%;
+    gap: 22px;
+    padding: 0 var(--pk-inset);
+  }
+  .drawerform > .pk-form-heading,
+  .drawerform > .pk-row:first-child {
+    padding: 24px 0 20px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .drawerform > .pk-row:first-child {
+    justify-content: space-between;
+  }
+  .pk-form-heading h2 {
+    font-size: 21px;
+    letter-spacing: -0.55px;
+  }
+  .pk-form-heading p {
+    color: var(--mute);
+    margin-top: 5px;
+    font-size: 13px;
+  }
+  .pk-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding: 18px 0 max(18px, env(safe-area-inset-bottom));
+    background: var(--paper);
+  }
+  .drawerform > .pk-form-actions {
+    margin-top: auto;
+  }
+  .drawerform > .btn:last-child {
+    align-self: flex-end;
+    margin-bottom: var(--pk-inset);
+  }
+  .drawerform > [role="alert"] {
+    padding: 12px;
+    background: var(--soft);
+    border-radius: 8px;
+  }
+  .pk-pad > :is(form, .pk-board, .pk-gallery, .pk-month, [role="toolbar"]) + * {
+    margin-top: var(--pk-space);
+  }
+  .pk-board article,
+  .pk-gallery article,
+  [contenteditable],
+  [role="alert"] {
+    overflow-wrap: anywhere;
+  }
+  [role="toolbar"] {
+    flex-wrap: wrap;
+  }
+  .toast {
+    max-width: calc(100% - 32px);
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 600px) {
+    header:has(.pk-page-title) {
+      padding-right: 12px;
+      gap: 6px;
+    }
+    header .pk-page-title {
+      font-size: 14px;
+    }
+    header:has(.pk-page-title) .avatar {
+      display: none;
+    }
+    .pk-toolbar > .pill:first-child {
+      font-size: 15px;
+    }
+    .scroll .filters > :is(input, select) {
+      flex: 1 1 130px;
+      width: 100%;
+    }
+    .scroll nav[aria-label="Pagination"] {
+      justify-content: space-between;
+      gap: 4px;
+    }
+    nav[aria-label="Pagination"] button {
+      padding-inline: 7px;
+    }
+    .drawerform .fields {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+    .pk-form-actions > .btn {
+      flex: 1;
+      min-height: 44px;
+    }
+    form :is(input, select, textarea) {
+      font-size: 16px;
+      min-height: 44px;
+    }
+    .pk-month button {
+      min-height: 42px;
+    }
+    .pk-pad {
+      padding: var(--padding, 16px);
+    }
+    .toast {
+      right: 16px;
+      bottom: 16px;
+    }
+  }
+  @media (max-width: 365px) {
+    header .pk-page-title {
+      display: none;
+    }
+    header:has(.pk-page-title) {
+      justify-content: flex-end;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s;
+      animation-duration: 0s;
+    }
+  }
 }

@@ -98,13 +98,17 @@ try {
   assert.equal(await inside("tbody tr").count(), 2);
   await loc("#device").click();
   assert((await loc("#canvas").boundingBox()).width <= 375);
+  await inside(".pk-stacked .pk-cell-label").first().waitFor();
+  await loc("#fields [name=stacked]").uncheck();
+  await inside(".pk-stacked").waitFor({ state: "detached" });
+  await loc("#fields [name=stacked]").check();
   await loc("#expand").click();
   assert(!(await loc("#controls").isVisible()));
   await loc("#expand").click();
   await loc("#copyInstall").click();
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
-    "npm install @panelkiit/react@1.7.0",
+    "npm install --install-links ./panelkit/sdk/react",
   );
   const downloaded = page.waitForEvent("download");
   await loc("#save").click();
@@ -117,7 +121,7 @@ try {
   assert.equal(await inside('[aria-label="Field label"]').count(), 3);
   await visit("Drawer");
   await inside("button").first().click();
-  await inside("dialog[open]").waitFor();
+  await inside("dialog[open] .pk-form-actions").waitFor();
   await page.keyboard.press("Escape");
   await inside("dialog").waitFor({ state: "hidden" });
   await visit("Calendar");
