@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const escapeHtml=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const base='https://github.com/roshansu/panelkit'
 const langs={
- javascript:['JavaScript','Node.js 22 and npm','node --version\nnpm --version','npm init -y\nnpm install @panelkiit/core@1.2.0','node app.mjs','https://www.npmjs.com/package/@panelkiit/core','npm','https://nodejs.org/'],
+ javascript:['JavaScript','Node.js 22 and npm','node --version\nnpm --version','npm init -y\nnpm install @panelkiit/core@2.1.0','node app.mjs','https://www.npmjs.com/package/@panelkiit/core','npm','https://nodejs.org/'],
  java:['Java','JDK 17 and Maven 3.9','java -version\nmvn -version','mvn dependency:resolve','mvn compile exec:java','https://central.sonatype.com/artifact/io.github.roshansu/panelkit-spring/1.2.0','Maven Central','https://adoptium.net/'],
  dotnet:['.NET','.NET 8 SDK','dotnet --version','dotnet new console --framework net8.0\ndotnet add package PanelKit --version 1.2.0','dotnet run','https://www.nuget.org/packages/PanelKit/1.2.0','NuGet','https://dotnet.microsoft.com/download/dotnet/8.0']
 }
@@ -58,8 +58,8 @@ function nativeGuide(){
  const install=java?`<dependency>
   <groupId>io.github.roshansu</groupId>
   <artifactId>panelkit-spring</artifactId>
-  <version>1.9.0</version>
-</dependency>`:'dotnet add package PanelKit --version 1.9.0'
+  <version>2.1.0</version>
+</dependency>`:'dotnet add package PanelKit --version 2.1.0'
  const snippet=java?`@GetMapping("/dashboard")
 public ResponseEntity<String> dashboard() {
     return Ui.page(Ui.adminPanel().set("brand", "Studio")
@@ -105,7 +105,7 @@ function connectedGuide(){
 function article(){
  if(slug==="connected")return connectedGuide()
  if(slug==='nativeui')return nativeGuide()
- if(slug==='react')return note('<a href="components.html">Explore all 36 UI components and two hooks</a> with live previews, customization and copyable React code.')+h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.7.0')+
+ if(slug==='react')return note('<a href="components.html">Explore all 36 UI components and two hooks</a> with live previews, customization and copyable React code.')+h('Install the package')+p('In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.')+code('npm install @panelkiit/react@1.8.0')+
  h('Build a catalog')+p('Render this component in a React project that supports CSS imports. Add a product, then search and sort the list. This first example keeps changes in memory until you reload.')+code(`import { useState } from 'react'
 import { AdminPanel, Dashboard, StatCard, Chart, Widget,
   Table, Form, TextInput, Select, Button } from '@panelkiit/react'
