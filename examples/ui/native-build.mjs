@@ -13,6 +13,7 @@ const bundle = await build({
     resolveDir: process.cwd(),
   },
   bundle: true,
+  tsconfigRaw: { compilerOptions: { jsx: "react-jsx", target: "ES2022" } },
   write: false,
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },

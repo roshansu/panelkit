@@ -57,6 +57,7 @@ const entry =
 await build({
   stdin: { contents: entry, loader: "jsx", resolveDir: process.cwd() },
   bundle: true,
+  tsconfigRaw: { compilerOptions: { jsx: "react-jsx", target: "ES2022" } },
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
   outfile: out + "components.js",
