@@ -30,6 +30,10 @@ try {
     await loc(".kpi").evaluate((el) => getComputedStyle(el).borderRadius),
     "22px",
   );
+  // Native file pickers have different intrinsic widths across platforms.
+  const widePicker = await page.addStyleTag({
+    content: 'input[type="file"] { width: 310px; }',
+  });
   for (const width of [320, 375, 430, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     const clipped = await page.evaluate(() => {
@@ -48,6 +52,7 @@ try {
       "Overflow at " + width + "px: " + JSON.stringify(clipped),
     );
   }
+  await widePicker.evaluate((style) => style.remove());
   await loc("aside button").click();
   await output("home");
   assert.match(await loc("aside").textContent(), /◆/);
@@ -139,6 +144,7 @@ try {
   await click("Dismiss");
   await page.setViewportSize({ width: 375, height: 820 });
   await click("Open navigation");
+  await widePicker.evaluate((style) => style.remove());
   await loc("aside button").click();
   await loc("aside").waitFor({ state: "hidden" });
   assert(

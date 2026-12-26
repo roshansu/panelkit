@@ -315,7 +315,7 @@ window.addEventListener("hashchange", route);
 route();
 frame.onload = attach;
 frame.srcdoc =
-  '<!doctype html><html lang="en"><head><link rel="stylesheet" href="preview.css?v=2.0.1"><style>body{margin:0} ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#959aad66;border-radius:8px}</style></head><body><div id="mount"></div></body></html>';
+  '<!doctype html><html lang="en"><head><link rel="stylesheet" href="preview.css?v=2.0.2"><style>body{margin:0} ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#959aad66;border-radius:8px}</style></head><body><div id="mount"></div></body></html>';
 
 function adjacentLinks() {
   const index = names.indexOf(current.name);

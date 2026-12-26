@@ -1022,6 +1022,12 @@
     font-weight: 420;
     min-height: 43px;
   }
+  input[type="file"] {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    margin-block: 6px;
+  }
   input[type="color"] {
     padding: 4px;
     cursor: pointer;
