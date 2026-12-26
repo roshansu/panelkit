@@ -7,7 +7,7 @@ const template = readFileSync(
 );
 const valid = /^[A-Za-z][A-Za-z0-9_]{0,47}$/;
 const roles = ["admin", "editor", "viewer"];
-export function panelKit({ panel, origin, identity, handle, inbox }) {
+export function panelKit({ panel, origin, identity, handle, inbox, connected = false }) {
   if (
     !origin ||
     new URL(origin).origin !== origin ||
@@ -16,6 +16,7 @@ export function panelKit({ panel, origin, identity, handle, inbox }) {
     typeof handle !== "function"
   )
     throw Error("HTTPS origin, identity and handle required");
+  const ui = connected && readFileSync(new URL("./panelkit-ui.html", import.meta.url), "utf8");
   const config = JSON.parse(panel.json());
   const models = new Map(
     config.resources.map((r) => [r.name, config.models[r.name]]),
@@ -150,6 +151,10 @@ export function panelKit({ panel, origin, identity, handle, inbox }) {
       resources,
       models: filtered,
     });
+    if (ui) {
+      res.set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'none'");
+      return res.type("html").send(ui.replace("__PK_NODES__", Buffer.from(json).toString("base64")));
+    }
     res.set(
       "Content-Security-Policy",
       `default-src 'none'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'`,

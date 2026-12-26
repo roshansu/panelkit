@@ -39,6 +39,8 @@ public final class PanelController {
             this.template=new String(Objects.requireNonNull(file).readAllBytes(),StandardCharsets.UTF_8);
         }
     }
+    private boolean connected;
+    public PanelController connected(){connected=true; return this;}
     // Apply trusted layout configuration before registering the controller.
     public PanelController layout(String json) throws IOException {
         var design=mapper.readTree(json).path("models");
@@ -163,6 +165,12 @@ public final class PanelController {
         if(req.getAttribute(CsrfToken.class.getName()) instanceof CsrfToken csrf)
             page.putObject("csrf").put("header",csrf.getHeaderName()).put("value",csrf.getToken());
         byte[] random=new byte[18];new SecureRandom().nextBytes(random);
+        if(connected){
+            res.setContentType("text/html;charset=UTF-8");
+            res.setHeader("Content-Security-Policy","frame-ancestors 'none'; base-uri 'none'");
+            res.getWriter().write(Ui.TEMPLATE.replace("__PK_NODES__", Base64.getEncoder().encodeToString(mapper.writeValueAsBytes(page))));
+            return;
+        }
         String nonce=Base64.getEncoder().encodeToString(random);
         res.setHeader("Content-Security-Policy","default-src 'none'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-"+nonce+"'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
         res.setContentType("text/html;charset=UTF-8");

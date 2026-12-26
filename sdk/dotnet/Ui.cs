@@ -12,7 +12,7 @@ namespace PanelKit;
 /// <summary>Server-defined UI with a self-contained browser runtime.</summary>
 public static class Ui
 {
-    private static readonly string Template = Load();
+    internal static readonly string Template = Load();
     private static string Load()
     {
         using var reader = new StreamReader(typeof(Ui).Assembly.GetManifestResourceStream("PanelKit.UI.html"));

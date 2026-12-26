@@ -40,12 +40,12 @@ if (
       .slice(source.indexOf("app.MapGet"), source.indexOf("app.Run"))
       .replace('"/"', '"/' + catalog[i].name + '"'),
   );
-  save("java/pom.xml", pom);
+  save("java/pom.xml", pom.replace("1.9.0","2.0.0"));
   save(
     "java/" + javaFile,
     j[0].split("  @GetMapping")[0] + controllers.join("\n") + "}\n",
   );
-  save("dotnet/Playground.csproj", project);
+  save("dotnet/Playground.csproj", project.replace("1.9.0","2.0.0"));
   save(
     "dotnet/Program.cs",
     cs[0].split("app.MapGet")[0] + routes.join("\n") + "app.Run();",

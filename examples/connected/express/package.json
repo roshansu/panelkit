@@ -1,0 +1,15 @@
+{
+  "name": "panelkit-orders",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "node prepare.mjs && prisma generate && prisma db push --skip-generate",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@panelkiit/core": "file:../../../sdk/javascript",
+    "express": "^5.1.0",
+    "@prisma/client": "6.19.0",
+    "prisma": "6.19.0"
+  }
+}

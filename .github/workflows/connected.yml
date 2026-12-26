@@ -1,0 +1,47 @@
+name: Connected panels
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sdk/**','examples/connected/**','examples/ui/**','examples/crud-test.py','.github/workflows/connected.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [express, spring, aspnet]
+    env:
+      BROWSER_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        if: matrix.host == 'spring'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-dotnet@v4
+        if: matrix.host == 'aspnet'
+        with:
+          dotnet-version: '8.0.x'
+      - run: |
+          npm ci --prefix examples/ui --no-audit
+          node examples/ui/node_modules/playwright-core/cli.js install chromium
+          node sdk/assets.mjs
+          case "${{ matrix.host }}" in
+            express) cd examples/connected/express && npm ci --install-links && npm run setup ;;
+            spring) mvn -B -ntp -f sdk/java/pom.xml clean install && mvn -B -ntp -f examples/connected/spring/pom.xml package ;;
+            aspnet) dotnet pack sdk/dotnet -o packages-local && dotnet build examples/connected/aspnet -p:RestoreAdditionalProjectSources="$PWD/packages-local" ;;
+          esac
+      - working-directory: examples/connected/${{ matrix.host }}
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 7 -keyout key.pem -out cert.pem -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1
+          python3 ../../crud-test.py --connected

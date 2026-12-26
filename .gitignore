@@ -16,3 +16,7 @@ examples/dotnet/obj/
 /.panelkit-state/
 /runtime/node_modules/
 /panelkit-setup.html
+
+/sdk/javascript/panelkit-ui.html
+/sdk/javascript/NOTICE.txt
+/packages-local/

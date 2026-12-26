@@ -19,3 +19,6 @@ const page = read("preview.html")
     "JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__PANEL__'), c=>c.charCodeAt(0))))",
   );
 writeFileSync(new URL("javascript/panelkit.html", import.meta.url), page);
+
+for (const file of ["panelkit-ui.html", "NOTICE.txt"])
+  writeFileSync(new URL("javascript/" + file, import.meta.url), read("sdk/ui/" + file));

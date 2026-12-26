@@ -27,6 +27,7 @@ export interface RuntimePlugin {
   }>;
 }
 export function panelKit(options: {
+  connected?: boolean;
   panel: Panel;
   inbox?: {
     findUnique(args:{where:{owner:string},select:{revision:true,payload:true}}):PromiseLike<{revision:number,payload:string}|null>;

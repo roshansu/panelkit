@@ -6,9 +6,11 @@ const bundle = await build({
     contents: `
  import {createRoot} from 'react-dom/client'
  import {createElement} from 'react'
+ import {Connected} from './connected.jsx'
  import {NativePage} from './native.jsx'
  const bytes=Uint8Array.from(atob(document.getElementById('ui').dataset.ui),c=>c.charCodeAt(0))
- createRoot(document.getElementById('ui')).render(createElement(NativePage,{nodes:JSON.parse(new TextDecoder().decode(bytes))}))
+ const nodes=JSON.parse(new TextDecoder().decode(bytes))
+ createRoot(document.getElementById('ui')).render(createElement(nodes.native ? Connected : NativePage,{nodes}))
 `,
     resolveDir: process.cwd(),
   },

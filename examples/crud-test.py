@@ -2,6 +2,7 @@
 import sys, subprocess, ssl, base64, json, time, re, threading, http.client
 from pathlib import Path
 
+connected = "--connected" in sys.argv
 framework = Path.cwd().name
 port, command = {
     "express": (8443, ["node", "server.mjs"]),
@@ -28,7 +29,10 @@ def call(role, method="GET", body=None, path=api, expected=200, source=origin):
         if response.status != expected:
             raise AssertionError((framework,role,method,path,response.status,expected))
         if path=="/admin/" and response.status==200:
-            config=json.loads(base64.b64decode(re.search(r"atob\('([A-Za-z0-9+/=]+)'",content)[1]))
+            if connected:
+                config=json.loads(base64.b64decode(re.search(r'data-ui="([A-Za-z0-9+/=]+)"',content)[1]))
+                assert bool(config["models"]["Orders"]["actions"]) == (role=="admin")
+            else: config=json.loads(base64.b64decode(re.search(r"atob\('([A-Za-z0-9+/=]+)'",content)[1]))
             assert config["role"]==role and config["resources"][0]["name"]=="Orders"
             if framework=="spring":
                 csrf=config["csrf"]
@@ -91,8 +95,21 @@ try:
     call("admin",path="/admin/")
     persisted,=call("admin")
     assert persisted["values"]==change["values"]
+    if connected:
+        path=api+"/actions/Orders_reset"
+        for role in ["viewer","editor"]:
+            call(role,path="/admin/")
+            call(role,"POST",{"id":row["id"]},path,403)
+        call("admin","POST",{"id":"invalid"},path,400)
+        call("admin","POST",{"id":"2147483647"},path,404)
+        call("admin","POST",{"id":row["id"]},path,204)
+        assert call("admin",path=api+"?limit=1&offset=0")[0]["values"]==draft["values"]
+        assert call("admin",path=api+"?limit=1&offset=1")==[]
     call("admin","DELETE",{"id":row["id"]},expected=204)
     assert call("admin")==[]
+    if connected:
+        subprocess.run(["node",str(Path(__file__).resolve().parent/"ui"/"connected-test.mjs"),origin],
+                       input=json.dumps(accounts),text=True,check=True)
     print(framework,"passed authentication, CRUD, validation, permissions and restart checks")
 finally:
     stop()

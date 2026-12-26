@@ -14,7 +14,7 @@ import java.util.*;
 public final class Ui {
     private Ui() {}
     private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
-    private static final String TEMPLATE = load();
+    static final String TEMPLATE = load();
 
     private static String load() {
         try (var resource = Ui.class.getResourceAsStream("ui/panelkit-ui.html")) {

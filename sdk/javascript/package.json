@@ -1,10 +1,10 @@
 {
   "name": "@panelkiit/core",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "license": "MIT",
   "description": "PanelKit admin panels for JavaScript, Express and Prisma",
   "repository": {"type":"git","url":"git+https://github.com/roshansu/panelkit.git","directory":"sdk/javascript"},
-  "files":["*.mjs","*.mts","panelkit.html","LICENSE","THIRD_PARTY_NOTICES"],
+  "files":["*.mjs","*.mts","panelkit.html","panelkit-ui.html","NOTICE.txt","LICENSE","THIRD_PARTY_NOTICES"],
   "type": "module",
   "exports": {
     ".": "./index.mjs",

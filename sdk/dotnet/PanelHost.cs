@@ -34,6 +34,8 @@ public sealed class PanelHost {
         using var reader=new StreamReader(typeof(PanelHost).Assembly.GetManifestResourceStream("PanelKit.html"));
         template=reader.ReadToEnd();
     }
+    private bool connected;
+    public PanelHost Connected(){connected=true; return this;}
     public PanelHost Layout(string json){
         var models=JsonNode.Parse(json)["models"];
         foreach(var (name,m) in config["models"].AsObject()){
@@ -143,6 +145,12 @@ public sealed class PanelHost {
                 if(editable(model))foreach(var entry in Actions(name,role))
                     model["actions"].AsArray().Add(new JsonObject{["callback"]=entry.Key,["label"]=entry.Value.Label});
             }
+            if(connected){
+                res.ContentType="text/html; charset=utf-8";
+                res.Headers["Content-Security-Policy"]="frame-ancestors 'none'; base-uri 'none'";
+                await res.WriteAsync(Ui.Template.Replace("__PK_NODES__",Convert.ToBase64String(Encoding.UTF8.GetBytes(page.ToJsonString()))));
+                return;
+            }
             var nonce=Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
             res.Headers["Content-Security-Policy"]=$"default-src 'none'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
             res.ContentType="text/html; charset=utf-8";
@@ -162,7 +170,7 @@ public sealed class PanelHost {
         if(req.RouteValues["callback"] is string key){
             if(!Actions(resource,role).TryGetValue(key,out var action)){res.StatusCode=403;return;}
             if(!body.Value.TryGetProperty("id",out var id)||id.ValueKind!=JsonValueKind.String||string.IsNullOrWhiteSpace(id.GetString())||id.GetString().Length>512){res.StatusCode=400;return;}
-            await action.Run(ctx,id.GetString());
+            try{await action.Run(ctx,id.GetString());}catch(BadHttpRequestException e){res.StatusCode=e.StatusCode;return;}
         }else{
             object result;try{result=await handle(ctx,resource,body);}catch(BadHttpRequestException e){res.StatusCode=e.StatusCode;return;}
             if(!write){await res.WriteAsJsonAsync(result,ctx.RequestAborted);return;}
