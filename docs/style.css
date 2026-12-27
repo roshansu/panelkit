@@ -103,4 +103,12 @@ h3{color:var(--ink)}
 .dbselect a:hover{color:var(--accent)}
 .dbselect a[aria-current]{background:var(--bg);border-color:var(--orange);color:var(--accent);box-shadow:0 1px 3px #04082212}
 .langs+.note{margin-top:18px}
+.table-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:16px 0 22px;overscroll-behavior-inline:contain}
+.table-wrap table{width:100%;min-width:680px;border-collapse:collapse;text-align:left;font-size:14px;line-height:1.55}
+.table-wrap th,.table-wrap td{vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}
+.table-wrap th{background:var(--pale);color:var(--ink);font-weight:700;white-space:nowrap}
+.table-wrap tbody tr:last-child td{border-bottom:0}
+.table-wrap code{font-size:12px;overflow-wrap:anywhere}
+main ol,main ul{padding-left:24px;line-height:1.75}
+main li+li{margin-top:7px}
 @media(max-width:620px){.dbselect{grid-template-columns:1fr 1fr}}

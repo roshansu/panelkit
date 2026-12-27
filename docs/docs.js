@@ -41,6 +41,18 @@ const pages = {
     "Database",
     "Search and sort database records, save views and record mutations.",
   ],
+  dependencies: [
+    "Reference",
+    "Dependencies & compatibility",
+    "Package",
+    "See which runtime and host packages each SDK needs, and which are optional.",
+  ],
+  architecture: [
+    "Reference",
+    "Request lifecycle & security",
+    "Server",
+    "Understand the route, query, authorization, persistence and audit boundaries.",
+  ],
   installation: [
     "Getting started",
     "Installation",
@@ -494,7 +506,83 @@ function dataGuide() {
   );
 }
 
+function dependencyGuide() {
+  return (
+    note(
+      "Published registry versions and current GitHub source versions are different. Registry installs below use the latest published versions verified in this repository; source-only features require building the repository SDKs.",
+    ) +
+    h("Runtime and host dependencies") +
+    '<div class="table-wrap"><table><thead><tr><th>SDK</th><th>Required</th><th>Optional or host supplied</th><th>Published package</th></tr></thead><tbody>' +
+    '<tr><td>React</td><td>React 18+ peer dependency and a bundler that handles CSS imports</td><td>Mounting renderer, API client and backend framework are application choices</td><td><code>@panelkiit/react@1.8.0</code></td></tr>' +
+    '<tr><td>JavaScript backend</td><td>Node.js 22+, npm</td><td>Express 5 is an optional peer for the Express adapter; Prisma and its database provider belong to the host app</td><td><code>@panelkiit/core@2.1.0</code></td></tr>' +
+    '<tr><td>Java</td><td>JDK 17+, Maven 3.9+</td><td>Spring Web, Spring Security, persistence provider, database driver and datasource are host responsibilities</td><td><code>io.github.roshansu:panelkit-spring:1.2.0</code></td></tr>' +
+    '<tr><td>.NET</td><td>.NET 8 SDK</td><td>ASP.NET Core shared framework; choose an EF Core provider and configure the datasource in the host</td><td><code>PanelKit 1.2.0</code></td></tr>' +
+    '</tbody></table></div>' +
+    h("What each package does") +
+    p("The React package renders client-side UI and provides components and hooks. It does not create API routes or persist records. The JavaScript core package builds panel definitions and provides Express, ORM, audit and UI helpers. The Java and .NET packages provide server-side panel builders and embedded browser assets; they do not select your database, identity provider or migration strategy.") +
+    h("Import-to-package map") +
+    '<div class="table-wrap"><table><thead><tr><th>Use</th><th>Import or namespace</th><th>Dependency</th></tr></thead><tbody>' +
+    '<tr><td>React UI</td><td><code>@panelkiit/react</code> and <code>@panelkiit/react/styles.css</code></td><td>React and React DOM</td></tr>' +
+    '<tr><td>Panel definition</td><td><code>@panelkiit/core</code></td><td>Core SDK only</td></tr>' +
+    '<tr><td>Express adapter</td><td><code>@panelkiit/core/express</code></td><td>Express 5 peer; install Express in the host</td></tr>' +
+    '<tr><td>Prisma CRUD</td><td><code>@panelkiit/core/prisma</code></td><td>Prisma Client and its generated model are host dependencies</td></tr>' +
+    '<tr><td>File audit sink</td><td><code>@panelkiit/core/audit</code></td><td>Node file system; choose protected writable storage</td></tr>' +
+    '<tr><td>Spring renderer and connected adapter</td><td><code>dev.panelkit.Ui</code>, <code>dev.panelkit.PanelController</code></td><td>Maven artifact plus Spring and Hibernate dependencies provided by the app</td></tr>' +
+    '<tr><td>ASP.NET renderer and connected adapter</td><td><code>PanelKit.Ui</code>, <code>PanelKit.PanelHost</code></td><td>NuGet package plus ASP.NET Core and EF Core provider in the app</td></tr>' +
+    '</tbody></table></div>' +
+    h("Function dependencies") +
+    '<div class="table-wrap"><table><thead><tr><th>Function or type</th><th>What it needs</th><th>What it returns or does</th></tr></thead><tbody>' +
+    '<tr><td><code>panelKit({panel, origin, identity, handle})</code></td><td>Panel config, canonical HTTPS origin, trusted identity resolver and async resource handler; mount its Express router after your session/auth middleware</td><td>Admin router and runtime plugin installer</td></tr>' +
+    '<tr><td><code>prismaCrud(panel, bindings, options)</code></td><td>Generated Prisma Client models, resource-to-model bindings, and an optional tenant resolver/audit callback</td><td>Async request handler for the configured CRUD routes</td></tr>' +
+    '<tr><td><code>fileAudit(path)</code></td><td>A path writable by the service account with suitable access and retention policy</td><td>Async audit callback for supported mutation metadata</td></tr>' +
+    '<tr><td><code>new HibernateCrud(panel, entityManager, txManager, bindings, tenantResolver)</code></td><td>JPA entities and mappings, an EntityManager, transaction manager, and optional tenant resolver</td><td>PanelKit data handler for Spring; call <code>audit(...)</code> to attach a sink</td></tr>' +
+    '<tr><td><code>new EntityCrud&lt;TContext&gt;(panel, tenantResolver)</code></td><td>EF Core DbContext registered in ASP.NET dependency injection; call <code>Map&lt;TEntity&gt;(...)</code> for each resource</td><td>CRUD handler delegate for <code>PanelHost</code>; call <code>Audit(...)</code> to attach a sink</td></tr>' +
+    '</tbody></table></div>' +
+    h("Published versions and source versions") +
+    p("The docs install commands pin the published package versions listed above. The checked-out source currently declares React 1.9.0, JavaScript core 2.2.0, Java 2.2.0 and .NET 2.2.0. Those source versions are not registry releases. Do not change an install command to a source version unless that version has actually been published.") +
+    h("Database provider choices") +
+    p("A database engine is not bundled by PanelKit. Use the provider supported by your ORM: Prisma provider configuration and generated client for JavaScript; a JDBC driver and Hibernate dialect for Java; or an EF Core provider for .NET. Keep credentials in environment or secret storage, apply migrations through your existing process, and test provider-specific query behavior before production.") +
+    h("Install only what you use") +
+    p("A frontend-only React app needs the React package and its peer dependencies. A server-only app can use its native SDK without React. The CLI is optional. Choose one server adapter and ORM; installing multiple language SDKs does not combine their runtime dependencies into one process.") +
+    h("Documentation references") +
+    p('PanelKit groups its guides around resources, forms, tables, actions, widgets and backend integration. This follows a useful component-first documentation pattern in <a href="https://filamentphp.com/docs">Filament</a>; the query and export guide also explains how PanelKit differs from the richer list controller and data-provider model in <a href="https://marmelab.com/react-admin/List.html">React-admin</a> and <a href="https://refine.dev/core/docs/data/data-provider/">Refine</a>. For backend security and audit design, see the <a href="https://refine.dev/core/docs/guides-concepts/authorization/">Refine authorization guide</a> and <a href="https://refine.dev/core/docs/audit-logs/audit-log-provider/">audit provider guide</a>.')
+  );
+}
+
+function architectureGuide() {
+  return (
+    h("Request lifecycle") +
+    '<ol><li>The application mounts PanelKit routes in its existing server and supplies the panel definition.</li><li>The host authenticates the request and provides the user identity to the adapter.</li><li>PanelKit checks configured resource and action permissions before invoking the configured ORM binding or callback.</li><li>The ORM executes the bounded query or mutation using the host connection and returns the records allowed by the resource scope.</li><li>For supported CRUD mutations, the optional audit sink records a metadata event after the database operation succeeds.</li></ol>' +
+    h("Ownership boundaries") +
+    '<div class="table-wrap"><table><thead><tr><th>PanelKit supplies</th><th>Your application supplies</th></tr></thead><tbody>' +
+    '<tr><td>Panel and resource definitions, UI rendering, query parameter validation, configured CRUD adapters, role checks and callback registration</td><td>Identity provider, login/session lifecycle, database connection, schema and migrations, tenant isolation, secret storage, transport policy and backups</td></tr>' +
+    '<tr><td>Optional local JSONL audit sink for supported CRUD mutations</td><td>Retention, access controls, centralized collection, integrity policy and audit of custom callback side effects</td></tr>' +
+    '<tr><td>Field and resource customization hooks</td><td>Business validation, payment processing, external API integrations and transaction policy for custom actions</td></tr>' +
+    '</tbody></table></div>' +
+    h("Query contract") +
+    p("Connected ORM adapters accept searchField, search, filterField, filterValue, sort, direction, limit and offset. Search and filter fields must be declared for the resource; sort direction is asc or desc. Invalid input returns HTTP 400. Search targets one string field and exact filtering targets one typed field. The optional limit is capped at 100. When limit is omitted, ORM adapters can return an unbounded result set; set a limit for large or user-facing datasets. Offset pagination can become expensive at high offsets, so use a host cursor endpoint for very large tables.") +
+    h("Authorization and tenant scope") +
+    p("PanelKit role checks are not a substitute for row ownership. Derive the identity from a trusted authenticated session, then scope every ORM query and mutation by tenant or owner. Never accept a role, user ID or tenant ID from an untrusted form field as proof of access. Apply the same rule inside custom action callbacks.") +
+    h("Audit timing and limits") +
+    p("The built-in file audit sinks record supported CRUD mutation metadata after the database operation has committed. They do not record GET requests or field values. A file append can fail after a successful database mutation, so this sink is not a transactional outbox. For durable distributed audit, publish an event from the same transaction or use your platform's event pipeline. Custom callback side effects need their own audit logging.") +
+    h("Production checklist") +
+    '<ul><li>Use TLS and an exact allowed origin for browser requests.</li><li>Connect a maintained identity provider and enforce least-privilege roles.</li><li>Add tenant and record ownership predicates to every read, update and delete.</li><li>Set query limits, indexes and timeouts; profile high-offset pagination.</li><li>Validate custom action input and make retries idempotent where needed.</li><li>Manage migrations, secrets, backup and restore outside PanelKit.</li><li>Choose a centralized audit strategy if files on one host are insufficient.</li><li>Run the integration tests against the exact ORM and database provider versions you deploy.</li></ul>' +
+    h("Troubleshooting by layer") +
+    '<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody>' +
+    '<tr><td>Package resolves but an import fails</td><td>Check the package version and its export path, then verify peer dependencies and the bundler module mode.</td></tr>' +
+    '<tr><td>Request returns 400</td><td>Check query parameter names, single values, allowed resource fields, direction and numeric limit/offset.</td></tr>' +
+    '<tr><td>Records are missing</td><td>Check authenticated resource permission and tenant predicates in the host ORM binding.</td></tr>' +
+    '<tr><td>Writes work but audit entry is absent</td><td>Check the sink path, permissions and application logs; the file sink runs after the database operation.</td></tr>' +
+    '<tr><td>Database behavior differs across providers</td><td>Check collation and substring semantics, field mapping, indexes, provider version and generated SQL.</td></tr>' +
+    '</tbody></table></div>' +
+    h("Related reference material") +
+    p('The docs structure borrows the component groupings used by <a href="https://filamentphp.com/docs">Filament</a>, the list/query/export explanations from <a href="https://marmelab.com/react-admin/List.html">React-admin</a>, and the clear data-provider, authorization and audit boundaries in <a href="https://refine.dev/core/docs/data/data-provider/">Refine</a>. PanelKit has its own smaller API and does not provide every feature in those frameworks.')
+  );
+}
+
 function article() {
+  if (slug === "dependencies") return dependencyGuide();
+  if (slug === "architecture") return architectureGuide();
   if (slug === "data") return dataGuide();
   if (slug === "connected") return connectedGuide();
   if (slug === "nativeui") return nativeGuide();
