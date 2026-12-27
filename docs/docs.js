@@ -35,35 +35,11 @@ const langs = {
   ],
 };
 const pages = {
-  data: [
-    "Building panels",
-    "Queries, exports & audit",
-    "Database",
-    "Search and sort database records, save views and record mutations.",
-  ],
-  dependencies: [
-    "Reference",
-    "Dependencies & compatibility",
-    "Package",
-    "See which runtime and host packages each SDK needs, and which are optional.",
-  ],
-  architecture: [
-    "Reference",
-    "Request lifecycle & security",
-    "Server",
-    "Understand the route, query, authorization, persistence and audit boundaries.",
-  ],
   installation: [
     "Getting started",
     "Installation",
     "Download",
     "Install the SDK and build your first admin panel.",
-  ],
-  connected: [
-    "Getting started",
-    "Connected panels",
-    "Database",
-    "Use a database, authenticated users and server actions with the v2.0 UI.",
   ],
   example: [
     "Getting started",
@@ -71,47 +47,17 @@ const pages = {
     "Rocket",
     "Build a customer directory and an invoice form, then connect the two.",
   ],
+  connected: [
+    "Getting started",
+    "Connected panels",
+    "Database",
+    "Use a database, authenticated users and server actions with the v2.0 UI.",
+  ],
   cli: [
     "Getting started",
     "CLI & preview",
     "SquareTerminal",
     "Install the optional command-line tool and preview a local configuration.",
-  ],
-  express: [
-    "CRUD tutorials",
-    "Express",
-    "Server",
-    "Manage orders with Express, Prisma and SQLite.",
-  ],
-  spring: [
-    "CRUD tutorials",
-    "Spring Boot",
-    "Layers",
-    "Build an authenticated order manager with Hibernate and H2.",
-  ],
-  aspnet: [
-    "CRUD tutorials",
-    "ASP.NET Core",
-    "Database",
-    "Manage orders with Entity Framework Core and SQLite.",
-  ],
-  deployment: [
-    "Deployment",
-    "Production setup",
-    "ShieldCheck",
-    "Deploy a database-backed Orders panel with mutual TLS and staff roles.",
-  ],
-  nativeui: [
-    "Building panels",
-    "Java & .NET UI",
-    "Blocks",
-    "Build an interactive panel in Spring Boot or ASP.NET Core. The SDK includes the browser renderer.",
-  ],
-  react: [
-    "Building panels",
-    "React SDK",
-    "Layers",
-    "Build a dashboard, form and searchable table. Connect larger datasets with server pagination.",
   ],
   resources: [
     "Building panels",
@@ -143,11 +89,65 @@ const pages = {
     "LayoutDashboard",
     "Summarize invoice amounts with an aggregate.",
   ],
+  data: [
+    "Building panels",
+    "Queries, exports & audit",
+    "Database",
+    "Search and sort database records, save views and record mutations.",
+  ],
+  react: [
+    "Building panels",
+    "React SDK",
+    "Layers",
+    "Build a dashboard, form and searchable table. Connect larger datasets with server pagination.",
+  ],
+  nativeui: [
+    "Building panels",
+    "Java & .NET UI",
+    "Blocks",
+    "Build an interactive panel in Spring Boot or ASP.NET Core. The SDK includes the browser renderer.",
+  ],
+  express: [
+    "CRUD tutorials",
+    "Express",
+    "Server",
+    "Manage orders with Express, Prisma and SQLite.",
+  ],
+  spring: [
+    "CRUD tutorials",
+    "Spring Boot",
+    "Layers",
+    "Build an authenticated order manager with Hibernate and H2.",
+  ],
+  aspnet: [
+    "CRUD tutorials",
+    "ASP.NET Core",
+    "Database",
+    "Manage orders with Entity Framework Core and SQLite.",
+  ],
+  deployment: [
+    "Deployment",
+    "Production setup",
+    "ShieldCheck",
+    "Deploy a database-backed Orders panel with mutual TLS and staff roles.",
+  ],
   hosting: [
     "Reference",
     "Backend integration",
     "Server",
     "Move from a local preview to a panel backed by your application.",
+  ],
+  dependencies: [
+    "Reference",
+    "Dependencies & compatibility",
+    "Package",
+    "See which runtime and host packages each SDK needs, and which are optional.",
+  ],
+  architecture: [
+    "Reference",
+    "Request lifecycle & security",
+    "Server",
+    "Understand the route, query, authorization, persistence and audit boundaries.",
   ],
   help: [
     "Reference",
