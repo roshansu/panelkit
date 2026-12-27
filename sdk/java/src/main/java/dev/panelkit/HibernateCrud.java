@@ -115,7 +115,7 @@ public final class HibernateCrud implements PanelController.Data {
                 }
             }
             var order=direction.equals("desc")?cb.desc(root.get(sort)):cb.asc(root.get(sort));
-            query.select(root).where(where.toArray(Predicate[]::new)).orderBy(order,cb.asc(root.get(b.key())));
+            query.select(root).where(where.toArray(Predicate[]::new)).orderBy(sort.equals(b.key())?new jakarta.persistence.criteria.Order[]{order}:new jakarta.persistence.criteria.Order[]{order,cb.asc(root.get(b.key()))});
             var q=em.createQuery(query).setFirstResult(integer(req.getParameter("offset"),0,Integer.MAX_VALUE));
             int limit=integer(req.getParameter("limit"),-1,100);
             if(limit==0)throw bad();

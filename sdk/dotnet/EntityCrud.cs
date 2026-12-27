@@ -81,7 +81,7 @@ public sealed class EntityCrud<TContext> where TContext:DbContext {
                 }
                 var ordered=direction=="desc"?query.AsNoTracking().OrderByDescending(x=>EF.Property<object>(x,sort)):
                     query.AsNoTracking().OrderBy(x=>EF.Property<object>(x,sort));
-                query=ordered.ThenBy(x=>EF.Property<object>(x,key.Name)).Skip(Read("offset",0,0,int.MaxValue));
+                query=(sort==key.Name?ordered:ordered.ThenBy(x=>EF.Property<object>(x,key.Name))).Skip(Read("offset",0,0,int.MaxValue));
                 int limit=Read("limit",0,1,100);
                 if(limit>0)query=query.Take(limit);
                 var rows=await query.ToListAsync(ctx.RequestAborted);
