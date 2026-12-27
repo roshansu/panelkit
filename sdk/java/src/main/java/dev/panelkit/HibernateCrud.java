@@ -23,6 +23,8 @@ public final class HibernateCrud implements PanelController.Data {
     private final EntityManager em;
     private final TransactionTemplate transaction;
     private final Function<HttpServletRequest,String> tenant;
+    private java.util.function.Consumer<Map<String,Object>> auditSink;
+    public HibernateCrud audit(java.util.function.Consumer<Map<String,Object>> sink){this.auditSink=Objects.requireNonNull(sink);return this;}
     private static final Logger log=Logger.getLogger("panelkit.audit");
     public HibernateCrud(Panel panel, EntityManager em, PlatformTransactionManager manager,
                          Map<String,Binding> bindings,Function<HttpServletRequest,String> tenant) throws Exception {
@@ -72,6 +74,10 @@ public final class HibernateCrud implements PanelController.Data {
         if(!List.of("GET","POST","PUT","DELETE").contains(method))throw bad();
         Object result=transaction.execute(tx->dispatch(m,method,scope,req,body));
         if(method.equals("GET"))return result;
+        if(auditSink!=null){
+            auditSink.accept(Map.of("actor",req.getUserPrincipal().getName(),"tenant",scope==null?"":scope,"resource",resource,"method",method,"id",result,"time",Instant.now().toString()));
+            return null;
+        }
         try{
             log.info(new ObjectMapper().writeValueAsString(Map.of("actor",req.getUserPrincipal().getName(),"tenant",scope==null?"":scope,"resource",resource,"method",method,"id",result,"time",Instant.now().toString())));
         }catch(com.fasterxml.jackson.core.JsonProcessingException e){log.warning("Audit serialization failed");}
@@ -86,7 +92,30 @@ public final class HibernateCrud implements PanelController.Data {
         List<Predicate> where=new ArrayList<>();
         if(scope!=null)where.add(cb.equal(root.get(b.tenantField()),scope));
         if(method.equals("GET")){
-            query.select(root).where(where.toArray(Predicate[]::new)).orderBy(cb.asc(root.get(b.key())));
+            Function<String,String> param = name -> {
+                var values = req.getParameterValues(name);
+                if(values == null) return null;
+                if(values.length != 1 || values[0].isEmpty() || values[0].length()>256) throw bad();
+                return values[0];
+            };
+            String sort = Optional.ofNullable(param.apply("sort")).orElse(b.key());
+            String direction = Optional.ofNullable(param.apply("direction")).orElse("asc");
+            if(!sort.equals(b.key())&&!m.fields().contains(sort)||!List.of("asc","desc").contains(direction)) throw bad();
+            for(var pair:List.of(List.of("searchField","search"),List.of("filterField","filterValue"))){
+                String field=param.apply(pair.get(0)), value=param.apply(pair.get(1));
+                if((field==null)!=(value==null))throw bad();
+                if(field!=null){
+                    if(!m.fields().contains(field))throw bad();
+                    var fieldType=em.getMetamodel().entity(type).getSingularAttribute(field).getJavaType();
+                    if(pair.get(0).equals("searchField")){
+                        if(fieldType!=String.class)throw bad();
+                        // locate performs literal substring matching without LIKE wildcards.
+                        where.add(cb.gt(cb.locate(root.get(field),value),0));
+                    }else where.add(cb.equal(root.get(field),fieldValue(value,fieldType,m.form().path(field))));
+                }
+            }
+            var order=direction.equals("desc")?cb.desc(root.get(sort)):cb.asc(root.get(sort));
+            query.select(root).where(where.toArray(Predicate[]::new)).orderBy(order,cb.asc(root.get(b.key())));
             var q=em.createQuery(query).setFirstResult(integer(req.getParameter("offset"),0,Integer.MAX_VALUE));
             int limit=integer(req.getParameter("limit"),-1,100);
             if(limit==0)throw bad();

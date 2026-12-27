@@ -6,3 +6,5 @@ obj/
 target/
 node_modules/
 *.log
+
+audit.jsonl

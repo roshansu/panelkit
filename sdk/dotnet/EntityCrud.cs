@@ -14,6 +14,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace PanelKit;
 
 public sealed class EntityCrud<TContext> where TContext:DbContext {
+    private Func<object,Task> auditSink;
+    public EntityCrud<TContext> Audit(Func<object,Task> sink){auditSink=sink??throw new ArgumentNullException(nameof(sink));return this;}
     private readonly JsonNode config;
     private readonly Func<HttpContext,string> tenant;
     private readonly Dictionary<string,Func<HttpContext,JsonElement?,Task<object>>> mappings=new();
@@ -53,7 +55,33 @@ public sealed class EntityCrud<TContext> where TContext:DbContext {
                     if(!int.TryParse(ctx.Request.Query[name],out var n)||n<min||n>max)throw Failure();
                     return n;
                 }
-                query=query.AsNoTracking().OrderBy(x=>EF.Property<object>(x,key.Name)).Skip(Read("offset",0,0,int.MaxValue));
+                string Param(string name){
+                    if(!ctx.Request.Query.TryGetValue(name,out var values))return null;
+                    if(values.Count!=1||string.IsNullOrEmpty(values[0])||values[0].Length>256)throw Failure();
+                    return values[0];
+                }
+                var sort=Param("sort")??key.Name;var direction=Param("direction")??"asc";
+                if(sort!=key.Name&&!fields.Contains(sort)||direction is not ("asc" or "desc"))throw Failure();
+                foreach(var pair in new[]{("searchField","search"),("filterField","filterValue")}){
+                    var field=Param(pair.Item1);var value=Param(pair.Item2);
+                    if((field==null)!=(value==null))throw Failure();
+                    if(field!=null){
+                        if(!fields.Contains(field))throw Failure();
+                        var property=props.Single(p=>p.Name==field);
+                        var argument=Expression.Parameter(typeof(TEntity),"row");
+                        var member=Expression.Property(argument,property);
+                        Expression condition;
+                        if(pair.Item1=="searchField"){
+                            if(property.PropertyType!=typeof(string))throw Failure();
+                            condition=Expression.AndAlso(Expression.NotEqual(member,Expression.Constant(null,typeof(string))),
+                                Expression.Call(member,typeof(string).GetMethod("Contains",new[]{typeof(string)}),Expression.Constant(value)));
+                        }else condition=Expression.Equal(member,Expression.Convert(Expression.Constant(ConvertValue(property.PropertyType,value,false)),property.PropertyType));
+                        query=query.Where(Expression.Lambda<Func<TEntity,bool>>(condition,argument));
+                    }
+                }
+                var ordered=direction=="desc"?query.AsNoTracking().OrderByDescending(x=>EF.Property<object>(x,sort)):
+                    query.AsNoTracking().OrderBy(x=>EF.Property<object>(x,sort));
+                query=ordered.ThenBy(x=>EF.Property<object>(x,key.Name)).Skip(Read("offset",0,0,int.MaxValue));
                 int limit=Read("limit",0,1,100);
                 if(limit>0)query=query.Take(limit);
                 var rows=await query.ToListAsync(ctx.RequestAborted);
@@ -92,7 +120,8 @@ public sealed class EntityCrud<TContext> where TContext:DbContext {
                 }
             }
             await db.SaveChangesAsync(ctx.RequestAborted);
-            Console.WriteLine(JsonSerializer.Serialize(new{time=DateTimeOffset.UtcNow,actor=ctx.User.Identity?.Name,tenant=scope,resource,method,id=key.GetValue(item)}));
+            var auditEvent=new{time=DateTimeOffset.UtcNow,actor=ctx.User.Identity?.Name,tenant=scope,resource,method,id=key.GetValue(item)};
+            if(auditSink!=null)await auditSink(auditEvent);else Console.WriteLine(JsonSerializer.Serialize(auditEvent));
             return null;
         });
         return this;

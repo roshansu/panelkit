@@ -74,10 +74,44 @@ export function prismaCrud(
           (!Number.isInteger(take) || take < 1 || take > 100))
       )
         reject();
+      const value = (name) => {
+        const v = query[name];
+        if (v === undefined) return null;
+        if (typeof v !== "string" || !v.length || v.length > 256) reject();
+        return v;
+      };
+      const sort = value("sort") ?? key,
+        direction = value("direction") ?? "asc";
+      if (
+        ![key, ...fields].includes(sort) ||
+        !["asc", "desc"].includes(direction)
+      )
+        reject();
+      const where = { ...scope };
+      for (const [fieldParam, inputParam, contains] of [
+        ["searchField", "search", true],
+        ["filterField", "filterValue", false],
+      ]) {
+        const field = value(fieldParam),
+          input = value(inputParam);
+        if ((field === null) !== (input === null)) reject();
+        if (field !== null) {
+          if (!fields.includes(field)) reject();
+          if (contains && ![undefined, "String"].includes(types[field]))
+            reject();
+          const condition = contains
+            ? { [field]: { contains: input } }
+            : { [field]: scalar(input, types[field]) };
+          (where.AND ??= []).push(condition);
+        }
+      }
       const rows = await model.findMany({
         select,
-        where: scope,
-        orderBy: { [key]: "asc" },
+        where,
+        orderBy:
+          sort === key
+            ? { [key]: direction }
+            : [{ [sort]: direction }, { [key]: "asc" }],
         skip,
         ...(take ? { take } : {}),
       });

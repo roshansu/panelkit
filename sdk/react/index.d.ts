@@ -186,6 +186,9 @@ export function Table<T>(
     searchable?: boolean;
     filters?: { key: string; label: string; options: Option[] }[];
     stacked?: boolean;
+    viewKey?: string;
+    exportable?: boolean;
+    exportFilename?: string;
     paginated?: boolean;
     pageSize?: number;
     bulkActions?: { label: string; run: (rows: T[]) => void }[];

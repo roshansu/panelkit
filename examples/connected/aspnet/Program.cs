@@ -40,6 +40,8 @@ var panel = Panel.Make("sqlite").Resources(
     )
 );
 var crud = new EntityCrud<OrdersDb>(panel).Map<Order>("Orders");
+var audit = new AuditFile("audit.jsonl");
+crud.Audit(audit.Write);
 var host = new PanelHost(panel, "https://127.0.0.1:8445", crud.Handle).Connected();
 host.Install("Orders", new BackendAction("Orders", "reset", "Reset to draft", async (ctx, id) => {
     var db = ctx.RequestServices.GetRequiredService<OrdersDb>();

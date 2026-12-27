@@ -20,3 +20,6 @@ examples/dotnet/obj/
 /sdk/javascript/panelkit-ui.html
 /sdk/javascript/NOTICE.txt
 /packages-local/
+
+/sdk/react/node_modules/
+/sdk/react/package-lock.json

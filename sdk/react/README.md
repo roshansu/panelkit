@@ -99,3 +99,13 @@ Use Form with `className="drawerform"` inside Drawer. The optional heading, desc
 ```
 
 Run `npm run build` in the SDK after editing React source. Reinstall the local file dependency in consuming apps with `npm ci`, then rebuild each app.
+
+
+Enable a safe CSV download from all filtered rows supplied to Table before client pagination with `exportable`. Column labels become the header row, and cell values are quoted. Formula-leading values are escaped before download.
+
+```jsx
+<Table rows={products} columns={["name", "sku", "price"]}
+  searchable sortable exportable exportFilename="products.csv" />
+```
+
+Table also accepts viewKey to enable Save view and Reset view. Scope it to account, tenant and resource. Browser local storage preserves search, filters and sort. See the Queries, exports & audit guide for backend query and audit APIs.

@@ -5,6 +5,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { Panel, Resource, Field } from "@panelkiit/core";
 import { panelKit } from "@panelkiit/core/express";
+import {fileAudit} from "@panelkiit/core/audit";
 import { prismaCrud } from "@panelkiit/core/prisma";
 
 const app = express();
@@ -40,7 +41,7 @@ const panel = Panel.make("sqlite").resources(
 );
 const handle = prismaCrud(panel, {
   Orders: { model: db.order, types: { id: "Int" } }
-});
+}, {audit:fileAudit("audit.jsonl")});
 const host = panelKit({
   panel, origin, handle, connected: true,
   identity: req => req.user

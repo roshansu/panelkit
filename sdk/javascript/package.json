@@ -1,6 +1,6 @@
 {
   "name": "@panelkiit/core",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "license": "MIT",
   "description": "PanelKit admin panels for JavaScript, Express and Prisma",
   "repository": {"type":"git","url":"git+https://github.com/roshansu/panelkit.git","directory":"sdk/javascript"},
@@ -9,7 +9,8 @@
   "exports": {
     ".": "./index.mjs",
     "./express": "./express.mjs",
-    "./prisma": "./prisma.mjs"
+    "./prisma": "./prisma.mjs",
+    "./audit": "./audit.mjs"
   },
   "peerDependencies": {
     "express": "^5.0.0"

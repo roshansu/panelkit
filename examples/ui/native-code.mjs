@@ -31,6 +31,8 @@ export function tree(name, p) {
           rows,
           columns: ["name", "status", "price"],
           stacked: p.stacked,
+          exportable: p.exportable,
+          ...(p.rememberView ? { viewKey: "demo.products" } : {}),
           pageSize: p.pageSize,
           searchable: p.searchable,
           sortable: p.sortable,
@@ -267,7 +269,7 @@ export function tree(name, p) {
   return [root];
 }
 export const dependency =
-  "<dependency>\n  <groupId>io.github.roshansu</groupId>\n  <artifactId>panelkit-spring</artifactId>\n  <version>1.9.0</version>\n</dependency>";
+  "<dependency>\n  <groupId>io.github.roshansu</groupId>\n  <artifactId>panelkit-spring</artifactId>\n  <version>2.2.0</version>\n</dependency>";
 export const pom = `<project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.16</version><relativePath/></parent>
@@ -278,7 +280,7 @@ export const pom = `<project xmlns="http://maven.apache.org/POM/4.0.0">
 </project>`;
 export const project = `<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><PackageReference Include="PanelKit" Version="1.9.0" /></ItemGroup>
+  <ItemGroup><PackageReference Include="PanelKit" Version="2.2.0" /></ItemGroup>
 </Project>`;
 export const javaFile = "src/main/java/demo/Demo.java";
 export function nativeSource(lang, nodes) {

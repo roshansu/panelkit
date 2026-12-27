@@ -15,6 +15,8 @@ add(
   "Search, sort and select products. Switch to phone preview to see labeled rows, then turn off Stacked to compare the compact table.",
   {
     stacked: true,
+    exportable: true,
+    rememberView: false,
     pageSize: [3, 2, 5],
     searchable: true,
     sortable: true,
@@ -27,7 +29,7 @@ const [message,setMessage]=useState("")
 //view
 <UI.Card>
 <style>{"@media(max-width:450px){.sample table :is(td,th){padding:10px 4px;font-size:12px}.sample .filters input{width:100%}.sample table .pill{font-size:10px;padding:3px 6px}.sample td b{font-size:12px}.sample .filters{gap:6px}}"}</style>
-<UI.Table rows={rows} stacked={p.stacked} searchable={p.searchable} sortable={p.sortable} paginated pageSize={p.pageSize}
+<UI.Table rows={rows} stacked={p.stacked} exportable={p.exportable} viewKey={p.rememberView?"demo.products":undefined} searchable={p.searchable} sortable={p.sortable} paginated pageSize={p.pageSize}
  filters={p.filters?[{key:"status",label:"All statuses",options:["Active","Draft"]}]:[]}
  bulkActions={p.bulkActions?[{label:"Select",run:items=>setMessage(items.map(r=>r.name).join(", "))}]:[]}
  columns={[

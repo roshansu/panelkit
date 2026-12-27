@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button, Icon, Select, FileUpload, TextInput } from "./ui.jsx";
 import { Pagination } from "./core.js";
 const getId = (r) => r.id;
@@ -13,6 +13,9 @@ export function Table({
   searchable = false,
   filters = [],
   stacked = false,
+  viewKey,
+  exportable = false,
+  exportFilename = "records.csv",
   paginated = false,
   pageSize = 10,
   bulkActions = [],
@@ -26,6 +29,64 @@ export function Table({
     [sort, setSort] = useState(null),
     [page, setPage] = useState(0),
     [selected, select] = useState([]);
+  const [viewMessage, viewNotice] = useState("");
+  useEffect(() => {
+    search("");
+    apply({});
+    setSort(null);
+    setPage(0);
+    select([]);
+    viewNotice("");
+    if (!viewKey) return;
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("panelkit.table." + viewKey),
+      );
+      if (saved?.version !== 1) return;
+      if (typeof saved.search === "string") search(saved.search.slice(0, 256));
+      if (
+        saved.filters &&
+        typeof saved.filters === "object" &&
+        !Array.isArray(saved.filters)
+      )
+        apply(
+          Object.fromEntries(
+            Object.entries(saved.filters).filter(
+              ([k, v]) =>
+                filters.some((f) => f.key === k) && typeof v === "string",
+            ),
+          ),
+        );
+      if (
+        saved.sort &&
+        columns.some(
+          (c) => (typeof c === "string" ? c : c.key) === saved.sort.key,
+        ) &&
+        [1, -1].includes(saved.sort.d)
+      )
+        setSort(saved.sort);
+    } catch {
+      viewNotice("Saved view unavailable");
+    }
+  }, [viewKey]);
+  function saveView(clear = false) {
+    try {
+      if (clear) {
+        localStorage.removeItem("panelkit.table." + viewKey);
+        search("");
+        apply({});
+        setSort(null);
+        reset();
+      } else
+        localStorage.setItem(
+          "panelkit.table." + viewKey,
+          JSON.stringify({ version: 1, search: q, filters: filter, sort }),
+        );
+      viewNotice(clear ? "View reset" : "View saved");
+    } catch {
+      viewNotice("Browser storage unavailable");
+    }
+  }
   const cols = columns.map((c) =>
     typeof c === "string" ? { key: c, label: c } : c,
   );
@@ -60,9 +121,35 @@ export function Table({
   const n = visible.length,
     size = Math.max(1, pageSize),
     p = Math.min(page, Math.max(0, Math.ceil(n / size) - 1));
+  const exportRowsData = visible;
   if (paginated) visible = visible.slice(p * size, p * size + size);
   const ids = visible.map(rowKey),
     chosen = visible.filter((r) => selected.includes(rowKey(r)));
+  function exportRows() {
+    const csvCell = (value) => {
+      let text = value == null ? "" : String(value);
+      if (/^[\s]*[=+@\-\t\r]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    };
+    const csv = [
+      cols
+        .map((c) => csvCell(typeof c.label === "string" ? c.label : c.key))
+        .join(","),
+      ...exportRowsData.map((row) =>
+        cols.map((c) => csvCell(get(row, c))).join(","),
+      ),
+    ].join("\r\n");
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportFilename.endsWith(".csv")
+      ? exportFilename
+      : exportFilename + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
   function reset() {
     setPage(0);
     select([]);
@@ -70,6 +157,8 @@ export function Table({
   return (
     <div {...props} className={"scroll " + className}>
       {(searchable ||
+        exportable ||
+        viewKey ||
         filters.length > 0 ||
         (bulkActions.length > 0 && chosen.length > 0)) && (
         <div className="pk-row filters">
@@ -84,6 +173,22 @@ export function Table({
                 reset();
               }}
             />
+          )}
+          {viewKey && (
+            <>
+              <Button type="button" onClick={() => saveView()}>
+                Save view
+              </Button>
+              <Button type="button" onClick={() => saveView(true)}>
+                Reset view
+              </Button>
+              <span role="status">{viewMessage}</span>
+            </>
+          )}
+          {exportable && (
+            <Button type="button" onClick={exportRows}>
+              Export CSV
+            </Button>
           )}
           {filters.map((f) => (
             <Select

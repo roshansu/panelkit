@@ -90,6 +90,27 @@ try:
     assert call("viewer")[0]["values"]==change["values"]
     for role in ["viewer","editor"]:
         call(role,"DELETE",{"id":row["id"]},expected=403)
+    if connected:
+        from urllib.parse import urlencode
+        f="Title" if framework=="aspnet" else "title"
+        status="Status" if framework=="aspnet" else "status"
+        def getquery(params,expected=200):
+            return call("viewer",path=api+"?"+urlencode(params),expected=expected)
+        assert getquery({"searchField":f,"search":"chairs"})[0]["id"]==row["id"]
+        if framework!="express": assert getquery({"searchField":f,"search":"%"})==[]
+        assert getquery({"filterField":status,"filterValue":"Paid"})[0]["id"]==row["id"]
+        assert getquery({"filterField":status,"filterValue":"Draft"})==[]
+        assert getquery({"sort":f,"direction":"desc"})[0]["id"]==row["id"]
+        for title in ["AAA chair","ZZZ chair"]:
+            call("editor","POST",{"values":[title,"Paid"]},expected=204)
+        assert getquery({"sort":f,"direction":"asc","limit":"1"})[0]["values"][0]=="AAA chair"
+        assert getquery({"sort":f,"direction":"desc","limit":"1"})[0]["values"][0]=="ZZZ chair"
+        assert getquery({"sort":f,"direction":"asc","limit":"1","offset":"1"})[0]["id"]==row["id"]
+        for extra in call("admin"):
+            if extra["id"]!=row["id"]:
+                call("admin","DELETE",{"id":extra["id"]},expected=204)
+        for invalid in [{"sort":"secret"},{"direction":"bad"},{"searchField":f},{"filterField":"secret","filterValue":"x"}]:
+            getquery(invalid,400)
     stop()
     start()
     call("admin",path="/admin/")
@@ -108,6 +129,9 @@ try:
     call("admin","DELETE",{"id":row["id"]},expected=204)
     assert call("admin")==[]
     if connected:
+        events=[json.loads(line) for line in Path("audit.jsonl").read_text().splitlines()]
+        assert {"POST","PUT","DELETE"} <= {event["method"] for event in events}
+        assert all("values" not in event and event["resource"]=="Orders" for event in events)
         subprocess.run(["node",str(Path(__file__).resolve().parent/"ui"/"connected-test.mjs"),origin],
                        input=json.dumps(accounts),text=True,check=True)
     print(framework,"passed authentication, CRUD, validation, permissions and restart checks")

@@ -22,14 +22,14 @@ const platforms = {
     file: "Demo.java",
     install: dependency,
     heading: "Add to pom.xml → dependencies",
-    note: "JDK 17 and Maven. Extract the project, run mvn spring-boot:run, then open http://localhost:8080.",
+    note: "Build SDK 2.2.0 from source using the Connected panels guide first. Extract the starter, then run mvn spring-boot:run.",
   },
   dotnet: {
     label: "ASP.NET Core",
     file: "Program.cs",
-    install: "dotnet add package PanelKit --version 1.9.0",
+    install: "dotnet add package PanelKit --version 2.2.0 --source ./packages-local",
     heading: "Install in a .NET 8 web project",
-    note: "Use the .NET 8 SDK. Extract the project, run dotnet run --urls http://localhost:5080, then open that address.",
+    note: "Build SDK 2.2.0 from source first. Restore the starter using your local package directory, then run dotnet run --urls http://localhost:5080.",
   },
 };
 const suffix = () => (language === "react" ? "" : "/" + language);

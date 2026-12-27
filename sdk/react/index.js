@@ -947,7 +947,7 @@ function DonutChart({
 }
 
 // collections.jsx
-import React2, { useState as useState3 } from "react";
+import React2, { useState as useState3, useEffect as useEffect3 } from "react";
 import { Fragment as Fragment2, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
 var getId = (r) => r.id;
 function Table({
@@ -960,6 +960,9 @@ function Table({
   searchable = false,
   filters = [],
   stacked = false,
+  viewKey,
+  exportable = false,
+  exportFilename = "records.csv",
   paginated = false,
   pageSize = 10,
   bulkActions = [],
@@ -969,6 +972,55 @@ function Table({
   ...props
 }) {
   const [q, search] = useState3(""), [filter, apply] = useState3({}), [sort, setSort] = useState3(null), [page, setPage] = useState3(0), [selected, select] = useState3([]);
+  const [viewMessage, viewNotice] = useState3("");
+  useEffect3(() => {
+    search("");
+    apply({});
+    setSort(null);
+    setPage(0);
+    select([]);
+    viewNotice("");
+    if (!viewKey) return;
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("panelkit.table." + viewKey)
+      );
+      if (saved?.version !== 1) return;
+      if (typeof saved.search === "string") search(saved.search.slice(0, 256));
+      if (saved.filters && typeof saved.filters === "object" && !Array.isArray(saved.filters))
+        apply(
+          Object.fromEntries(
+            Object.entries(saved.filters).filter(
+              ([k, v]) => filters.some((f) => f.key === k) && typeof v === "string"
+            )
+          )
+        );
+      if (saved.sort && columns.some(
+        (c) => (typeof c === "string" ? c : c.key) === saved.sort.key
+      ) && [1, -1].includes(saved.sort.d))
+        setSort(saved.sort);
+    } catch {
+      viewNotice("Saved view unavailable");
+    }
+  }, [viewKey]);
+  function saveView(clear = false) {
+    try {
+      if (clear) {
+        localStorage.removeItem("panelkit.table." + viewKey);
+        search("");
+        apply({});
+        setSort(null);
+        reset();
+      } else
+        localStorage.setItem(
+          "panelkit.table." + viewKey,
+          JSON.stringify({ version: 1, search: q, filters: filter, sort })
+        );
+      viewNotice(clear ? "View reset" : "View saved");
+    } catch {
+      viewNotice("Browser storage unavailable");
+    }
+  }
   const cols = columns.map(
     (c) => typeof c === "string" ? { key: c, label: c } : c
   );
@@ -992,14 +1044,36 @@ function Table({
       );
   }
   const n = visible.length, size = Math.max(1, pageSize), p = Math.min(page, Math.max(0, Math.ceil(n / size) - 1));
+  const exportRowsData = visible;
   if (paginated) visible = visible.slice(p * size, p * size + size);
   const ids = visible.map(rowKey), chosen = visible.filter((r) => selected.includes(rowKey(r)));
+  function exportRows() {
+    const csvCell = (value) => {
+      let text = value == null ? "" : String(value);
+      if (/^[\s]*[=+@\-\t\r]/.test(text)) text = "'" + text;
+      return '"' + text.replaceAll('"', '""') + '"';
+    };
+    const csv = [
+      cols.map((c) => csvCell(typeof c.label === "string" ? c.label : c.key)).join(","),
+      ...exportRowsData.map(
+        (row) => cols.map((c) => csvCell(get(row, c))).join(",")
+      )
+    ].join("\r\n");
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" })
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = exportFilename.endsWith(".csv") ? exportFilename : exportFilename + ".csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
   function reset() {
     setPage(0);
     select([]);
   }
   return /* @__PURE__ */ jsxs2("div", { ...props, className: "scroll " + className, children: [
-    (searchable || filters.length > 0 || bulkActions.length > 0 && chosen.length > 0) && /* @__PURE__ */ jsxs2("div", { className: "pk-row filters", children: [
+    (searchable || exportable || viewKey || filters.length > 0 || bulkActions.length > 0 && chosen.length > 0) && /* @__PURE__ */ jsxs2("div", { className: "pk-row filters", children: [
       searchable && /* @__PURE__ */ jsx2(
         TextInput,
         {
@@ -1013,6 +1087,12 @@ function Table({
           }
         }
       ),
+      viewKey && /* @__PURE__ */ jsxs2(Fragment2, { children: [
+        /* @__PURE__ */ jsx2(Button, { type: "button", onClick: () => saveView(), children: "Save view" }),
+        /* @__PURE__ */ jsx2(Button, { type: "button", onClick: () => saveView(true), children: "Reset view" }),
+        /* @__PURE__ */ jsx2("span", { role: "status", children: viewMessage })
+      ] }),
+      exportable && /* @__PURE__ */ jsx2(Button, { type: "button", onClick: exportRows, children: "Export CSV" }),
       filters.map((f) => /* @__PURE__ */ jsx2(
         Select,
         {

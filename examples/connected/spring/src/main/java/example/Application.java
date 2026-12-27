@@ -54,6 +54,7 @@ public class Application {
         var crud = new HibernateCrud(panel, em, tx, Map.of(
             "Orders", new HibernateCrud.Binding(Purchase.class, "id", null)
         ), null);
+        crud.audit(new AuditFile(java.nio.file.Path.of("audit.jsonl")));
         var host = new PanelController(panel, "https://127.0.0.1:8444", crud).connected();
         var transaction = new org.springframework.transaction.support.TransactionTemplate(tx);
         host.install("Orders", new PanelController.Action("Orders", "reset", "Reset to draft", false,

@@ -1,6 +1,6 @@
 {
   "name": "@panelkiit/react",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "type": "module",
   "license": "MIT",
   "description": "Customizable React admin components for dashboards, data tables and forms",
@@ -22,7 +22,7 @@
   "scripts": {
     "build": "esbuild entry.js --bundle --format=esm --jsx=automatic --external:react --outfile=index.js",
     "test": "node --test test.mjs",
-    "test:ui": "node browser-test.mjs"
+    "test:ui": "node browser-test.mjs && node features-test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
