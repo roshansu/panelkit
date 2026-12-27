@@ -18,7 +18,8 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: sdk-publishing
+    environment:
+      name: ${{ inputs.operation == 'publish' && 'sdk-publishing' || 'sdk-publishing-verify' }}
     steps:
       - uses: actions/checkout@v4
         with:
