@@ -31,6 +31,8 @@ const items = createRelationshipProvider({
 const page = await items.list({page: 0, pageSize: 20})
 await items.detach('23')</pre>
 <p>Register each callback on the server. Validate ownership and both endpoints inside a transaction. Use <code>prismaRelations</code> from <code>@panelkiit/core/relations</code>, <code>JpaLinks</code> with Relation.apply, or <code>EntityLinks</code> with Relation.Apply. Use unique pairs, unique child for exclusive ownership and unique parent for one-to-one. Include tenant identity in keys and enforce constraints under concurrency. Detach preserves the child. Delete rejects shared children. See the SDK fixtures under examples/orm and HibernateCrudTest for mappings.</p>
+<h3>Query permissions</h3>
+<p>Set field-level filter permissions separately from display options. The hosts apply them to <code>filter.Field</code>, <code>filterField</code>, targeted searches and sort keys. A global search needs permission on all configured fields. When some fields are restricted, send <code>searchField</code> explicitly. A denied field returns HTTP 403. Keep tenant constraints in the query and inside each relation transaction. MongoDB Hibernate uses case-sensitive matching on the original string. SQL Hibernate normalizes case.</p>
 <h2 id="ui">3 · Extend the renderer</h2>
 <p>For the standard renderer, serve a trusted bundle and set extensionScript in Express, extensionScript(path) on PanelController or ExtensionScript(path) on PanelHost. Register a page in that bundle.</p>
 <pre>PanelKitV1.page('review', 'Review', (node, {role}) =&gt; {
@@ -60,6 +62,21 @@ for await (const chunk of exportRows({
 })) { await writeChunk(chunk) }</pre>
 <p>Imports accept CSV or JSON arrays up to 4 MiB and 10,000 rows per call. Split larger jobs upstream. Validation errors block commit. Preview returns at most 25 accepted rows. Use server-owned column mappings. Stream exports from an authorized cursor and respect output backpressure. Local storage needs a private directory. The object storage adapter accepts an S3 client, bucket and the three SDK command constructors.</p>
 <p>Use sqliteHistory(db, tenant, resource) from @panelkiit/core/history with a dedicated SQLite connection. Create the initial row with store.create(id, values, actorId). Pass the store and permission callback to versionedRecords. Operations are update, delete, restore and history. Supply the expected version for writes. Use store.saveReport and store.report for import reports. Mount auditEndpoint(resolveStore, authorize, project) behind authentication with a route parameter named id. Project only permitted fields and render the result using AuditLog. This store is separate from existing business tables.</p>
+<h3>Queue larger imports</h3>
+<p>Use a dedicated SQLite connection to a persistent volume. Create the queue using the tenant resolved by your authentication middleware. Split input at record boundaries and repeat the CSV header in every chunk. Quoted cells can span several lines. Each chunk must fit the limits above and commits independently.</p>
+<pre>import { DatabaseSync } from "node:sqlite"
+import { importQueue } from "@panelkiit/core/history"
+const queue = importQueue(new DatabaseSync("imports.db"), tenantId, "Orders")
+const id = queue.enqueue(csvChunk, "csv")
+// In a worker with the same database and scope
+await queue.runNext({
+  mapping: { title: "Title" },
+  validate: row =&gt; !row.title?.trim() &amp;&amp; "Title required",
+  commit: (rows, key) =&gt; saveOrdersOnce(tenantId, rows, key)
+})
+console.log(queue.status(id))</pre>
+<p>Implement <code>saveOrdersOnce</code> with a unique tenant and job key in the same transaction as the writes. Workers can reclaim a running job after five minutes. A worker exception marks the job failed. Store the original file separately if you need to retry it. Completed, invalid and failed jobs discard their payloads. Limit report access and remove expired reports according to your retention policy.</p>
+<p>Run <code>node examples/platform/storage.mjs</code> after installing the platform dependencies to test put, get and delete on a loopback S3-compatible server. Verify your actual bucket policy, encryption and retention separately.</p>
 <h2 id="live">5 · Keep data current</h2>
 <pre>const provider = resilientProvider(withQueryCache(api), {retries: 2})
 const row = await provider.get('Orders', '42')
@@ -89,10 +106,19 @@ await registry.install({
 <tr><td>Virtual list · initial render</td><td>6.5 ms</td><td>43.7 ms</td></tr>
 <tr><td>Virtual list · jump to end</td><td>19.3 ms</td><td>22.2 ms</td></tr></tbody></table>
 <p>Windows x64, Node 22.12.0, Edge 159. Data operations used two in-memory columns, one warmup and ten measured runs. The browser used nine runs, one million rows, a 600 px viewport and 30 px rows. Dataset creation took 571 ms. The DOM held 31 rows initially and 25 at the end. These measurements exclude network traffic, database reads and writes, and concurrent users.</p>
+<h3>PostgreSQL load test</h3>
+<p>The <a href="https://github.com/roshansu/panelkit/actions/runs/52222733442/job/161492231122">GitHub Actions load test</a> measured 8,450.5 requests per second with 64 concurrent workers. Of 253,653 requests in 30.02 seconds, zero failed. Median latency was 6.86 ms, p95 was 14.59 ms and p99 was 19.08 ms.</p>
+<p>The Go runtime served authenticated loopback requests with 10,000 orders. The mix was 80% paged reads, 10% updates and 10% profile reads. Connection pool waits reached 251,369. Repeat the <a href="https://github.com/roshansu/panelkit/blob/main/.github/workflows/release-checks.yml">load job</a> against a disposable database. This result measures the Go runtime on a CI runner. Benchmark your own application and network separately.</p>
 <pre>npm test --prefix sdk/react
 npm run test:ui --prefix sdk/react
 node --experimental-sqlite --test examples/platform-test.mjs
 node examples/platform-bench.mjs
 npm run benchmark --prefix sdk/react</pre>
-<p>For the HTTPS fixtures set TEST_KEY and TEST_CERT to a test certificate key and PEM certificate for 127.0.0.1. Run node examples/platform/hosts.mjs and node --experimental-sqlite examples/platform/browser.mjs. Use local development identities only for testing. The database workflow uses release/matrix.sh. Local verification used H2 and SQLite. The 12 hosted cells, live S3 and a manual screen-reader review remain unverified.</p>
+<p>For the HTTPS fixtures set TEST_KEY and TEST_CERT to a test certificate key and PEM certificate for 127.0.0.1. Run node examples/platform/hosts.mjs and node --experimental-sqlite examples/platform/browser.mjs. Use local development identities only for testing. The database workflow uses release/matrix.sh. Local verification used H2 and SQLite. The <a href="https://github.com/roshansu/panelkit/actions/runs/52223111079">hosted matrix at 860380c</a> passed all 12 jobs. Each job ran the corresponding ORM fixture with a disposable database. The browser suite runs separately. Live cloud storage and manual screen-reader review remain unverified.</p>
+<div style="overflow:auto"><table><thead><tr><th>ORM</th><th>PostgreSQL</th><th>MySQL</th><th>SQL Server</th><th>MongoDB</th></tr></thead><tbody>
+<tr><th scope="row">Hibernate</th><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420463">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420648">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420571">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420604">Pass</a></td></tr>
+<tr><th scope="row">Prisma</th><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420403">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420491">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420169">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420450">Pass</a></td></tr>
+<tr><th scope="row">EF Core</th><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420444">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420524">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420626">Pass</a></td><td><a href="https://github.com/roshansu/panelkit/actions/runs/52223111079/job/161493420629">Pass</a></td></tr>
+</tbody></table></div>
+<p>To reproduce one job on a disposable Linux host with Docker and the corresponding SDK, run <code>MATRIX_ORM=hibernate MATRIX_ENGINE=mongodb bash release/matrix.sh</code>. See the <a href="https://github.com/roshansu/panelkit/blob/main/.github/workflows/matrix.yml">workflow</a> for toolchain versions.</p>
 </body></html>

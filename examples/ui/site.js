@@ -23,14 +23,14 @@ const platforms = {
     file: "Demo.java",
     install: dependency,
     heading: "Add to pom.xml → dependencies",
-    note: "JDK 17 and Maven. Extract the project, run mvn spring-boot:run, then open http://localhost:8080.",
+    note: "Use JDK 17. For RelationshipManager, build the checkout with mvn -f sdk/java/pom.xml install using an isolated Maven repository and change the sample dependency to 2.2.0 there. Run mvn spring-boot:run and open http://localhost:8080.",
   },
   dotnet: {
     label: "ASP.NET Core",
     file: "Program.cs",
     install: "dotnet add package PanelKit --version 1.9.0",
     heading: "Install in a .NET 8 web project",
-    note: "Use the .NET 8 SDK. Extract the project, run dotnet run --urls http://localhost:5080, then open that address.",
+    note: "Use .NET 8. For RelationshipManager, remove the package reference and run dotnet add reference /path/to/panelkit/sdk/dotnet/PanelKit.csproj. Run dotnet run --urls http://localhost:5080.",
   },
 };
 const suffix = () => (language === "react" ? "" : "/" + language);

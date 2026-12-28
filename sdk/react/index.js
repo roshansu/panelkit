@@ -1854,7 +1854,7 @@ function RelationshipManager({
     ] })
   };
   return /* @__PURE__ */ jsxs2("section", { className: `pk-relationship-manager ${className}`, "aria-label": title, children: [
-    /* @__PURE__ */ jsxs2("header", { className: "pk-row", children: [
+    /* @__PURE__ */ jsxs2("div", { className: "pk-row pk-relation-actions", children: [
       /* @__PURE__ */ jsx2("h2", { children: title }),
       onAttach && /* @__PURE__ */ jsx2(Button, { type: "button", disabled: pending, onClick: () => run(onAttach), children: t?.("relationship.attach", "Attach existing") ?? "Attach existing" }),
       onCreate && /* @__PURE__ */ jsx2(Button, { type: "button", disabled: pending, onClick: () => run(onCreate), children: t?.("relationship.create", "Create related") ?? "Create related" })

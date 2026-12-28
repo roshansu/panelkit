@@ -605,11 +605,11 @@ export function RelationshipManager({
   };
   return (
     <section className={`pk-relationship-manager ${className}`} aria-label={title}>
-      <header className="pk-row">
+      <div className="pk-row pk-relation-actions">
         <h2>{title}</h2>
         {onAttach && <Button type="button" disabled={pending} onClick={() => run(onAttach)}>{t?.("relationship.attach", "Attach existing") ?? "Attach existing"}</Button>}
         {onCreate && <Button type="button" disabled={pending} onClick={() => run(onCreate)}>{t?.("relationship.create", "Create related") ?? "Create related"}</Button>}
-      </header>
+      </div>
       {error && <p role="alert">{error}</p>}
       <Table
         rows={rows}

@@ -8,7 +8,7 @@ This is the eight-phase roadmap requested in the PanelKit comparison work. “Im
 
 ## Phase 2 — Relationships
 
-JpaLinks, EntityLinks and prismaRelations support junction persistence with application-supplied authorization and endpoint checks. H2 and SQLite fixtures exercised relationship changes. The Express browser fixture verified attach, detach and delete. Concurrent link contention, native composite primary keys and the full Docker matrix remain unverified. Applications supply many-to-many list joins and database uniqueness constraints.
+JpaLinks, EntityLinks and prismaRelations support junction persistence with application-supplied authorization and endpoint checks. H2 and SQLite fixtures exercised relationship changes. The Express browser fixture verified attach, detach and delete. [All 12 database jobs passed](https://github.com/roshansu/panelkit/actions/runs/52223111079). Concurrent link contention and native composite primary keys remain unverified. Applications supply many-to-many list joins and database uniqueness constraints.
 
 ## Phase 3 — Embedded UI
 
@@ -16,7 +16,7 @@ PanelKitV1 supports page routing, fields, action forms, overrides and React moun
 
 ## Phase 4 — Data operations
 
-Node utilities provide filtered cursor exports, bounded CSV/JSON previews, field mapping, validation, report persistence, local and S3 client adapters, versioned soft deletes and an authorized history handler. SQLite history uses a separate store. Applications supply domain transactions and column projections. Live S3, queued large import processing and equivalent native Java/.NET utilities remain outstanding.
+Node utilities provide filtered cursor exports, bounded CSV/JSON previews, field mapping, validation, report persistence, local and S3 client adapters, versioned soft deletes and an authorized history handler. SQLite history uses a separate store. Applications supply domain transactions and column projections. A scoped SQLite queue accepts bounded chunks with recoverable worker leases. Loopback S3-compatible operations passed. Cloud bucket policies and equivalent native Java/.NET utilities remain outstanding.
 
 ## Phase 5 — Providers
 
@@ -32,6 +32,6 @@ NestJS with Express and Fastify with the Express bridge passed local HTTPS list 
 
 ## Phase 8 — Verification
 
-See the [platform guide](docs/platform.html) for reproduction commands, timing distributions and limitations. Local checks passed for React (21 tests), platform operations (7 tests), Edge CRUD and relationship workflows, Express, Kestrel, Spring/Hibernate, EF Core, Prisma, NestJS, Fastify, Go, React declarations and 49 documentation examples. CI includes the new Node and browser fixtures. Docker and Podman were unavailable. Hosted CI, the 12 live database cells, production load, and end-to-end browser parity across all database cells remain unverified.
+See the [platform guide](docs/platform.html) for reproduction commands, timing distributions and limitations. Local checks passed for React (21 tests), platform operations (8 tests), Edge CRUD and relationship workflows, Express, Kestrel, Spring/Hibernate, EF Core, Prisma, NestJS, Fastify, Go, React declarations and 49 documentation examples. CI includes the new Node and browser fixtures. Hosted CI exercised all 12 ORM cells and a disposable PostgreSQL load fixture. The CI measurements do not establish production capacity. Full browser workflows against every database remain outstanding.
 
 Applications own authentication, tenant isolation, transaction boundaries, backup and restore, retention, rate limits and deployment configuration.
