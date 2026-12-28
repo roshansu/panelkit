@@ -20,7 +20,7 @@ for (const item of catalog) {
   const [bindings, view] = source.includes("//view")
     ? source.split("//view")
     : ["", source];
-  const own = ["AdminPanel", "Icon", "usePanel"].includes(name);
+  const own = ["AdminPanel", "AdminLoginPage", "Icon", "usePanel"].includes(name);
   const spark = ["Spark", "StatCard"].includes(name);
   const style = spark
     ? '<style>{".sample .spark{display:block!important;width:30%}.sample .spark:only-child{width:100%;height:100%;inset:0}"}</style>'

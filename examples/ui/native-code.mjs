@@ -26,6 +26,8 @@ export function tree(name, p) {
     });
   function example() {
     switch (name) {
+      case "RelationshipManager":
+        return node(name,{...props,rows,columns:["name","status","price"],title:"Order items"});
       case "Table":
         return node(name, {
           rows,

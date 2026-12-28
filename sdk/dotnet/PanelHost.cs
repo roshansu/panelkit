@@ -224,8 +224,18 @@ public sealed class PanelHost {
             var fields=resourceConfig?["fields"]?.AsArray().Select(item=>item?.ToString()??"").ToArray()??Array.Empty<string>();
             string recordId=body?.TryGetProperty("id",out var bodyId)==true?bodyId.ToString():null;
             JsonElement? values=body?.TryGetProperty("values",out var bodyValues)==true?bodyValues:null;
-            if(req.Method=="GET")foreach(var pair in req.Query)if(pair.Key.StartsWith("filter.",StringComparison.Ordinal)){
-                string field=pair.Key[7..];
+            var requestedFields=new HashSet<string>(StringComparer.Ordinal);
+            if(req.Method=="GET"){
+                foreach(var pair in req.Query)if(pair.Key.StartsWith("filter.",StringComparison.Ordinal))requestedFields.Add(pair.Key[7..]);
+                foreach(var parameter in new[]{"filterField","searchField","sort"}){
+                    var value=req.Query[parameter].FirstOrDefault();
+                    if(value==null||(parameter=="sort"&&value=="Id"&&!fields.Contains(value)))continue;
+                    if(!fields.Contains(value)){res.StatusCode=400;return;}
+                    requestedFields.Add(value);
+                }
+                if(!string.IsNullOrWhiteSpace(req.Query["search"].FirstOrDefault())&&!req.Query.ContainsKey("searchField"))requestedFields.UnionWith(fields);
+            }
+            foreach(string field in requestedFields){
                 if(!fields.Contains(field,StringComparer.Ordinal)||!await FieldAllowed(resource,field,"filter",null,null)){res.StatusCode=403;return;}
             }
             if(req.Method is "POST" or "PUT"){

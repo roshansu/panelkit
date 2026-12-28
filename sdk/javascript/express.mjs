@@ -299,8 +299,15 @@ export function panelKit({ extensionScript, panel, origin, identity, handle, inb
       }
       const fieldNames = config.resources.find((entry) => entry.name === resource)?.fields ?? [];
       if (method === "GET") {
-        for (const key of Object.keys(req.query)) if (key.startsWith("filter.")) {
-          const field = key.slice(7);
+        const requested = new Set(Object.keys(req.query).filter(k=>k.startsWith("filter.")).map(k=>k.slice(7)));
+        for (const key of ["filterField","searchField","sort"]) {
+          const value = req.query[key];
+          if (value === undefined || (key==="sort" && value==="id" && !fieldNames.includes(value))) continue;
+          if (!fieldNames.includes(value)) return res.sendStatus(400);
+          requested.add(value);
+        }
+        if (req.query.search && !req.query.searchField) fieldNames.forEach(field=>requested.add(field));
+        for (const field of requested) {
           if (!fieldNames.includes(field) || !(await fieldAllowed(ctx, field, "filter", null, null))) return res.sendStatus(403);
         }
       } else if (method === "POST" || method === "PUT") {

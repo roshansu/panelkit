@@ -44,6 +44,7 @@ public static class Ui
         var payload = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(nodes));
         return new PageResult(Template.Replace("__PK_NODES__",payload));
     }
+    public static Component RelationshipManager() => new("RelationshipManager");
     public static Component Table() => new("Table");
     public static Component Pagination() => new("Pagination");
     public static Component VirtualList() => new("VirtualList");

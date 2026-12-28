@@ -284,8 +284,18 @@ public final class PanelController {
             var fields=new ArrayList<String>();m.path("form").fieldNames().forEachRemaining(fields::add);
             String recordId=body==null?null:body.path("id").asText(null);
             JsonNode values=body==null?null:body.path("values");
-            if("GET".equals(method))for(String parameter:req.getParameterMap().keySet())if(parameter.startsWith("filter.")){
-                String field=parameter.substring(7);
+            var requestedFields=new java.util.LinkedHashSet<String>();
+            if("GET".equals(method)){
+                for(String parameter:req.getParameterMap().keySet())if(parameter.startsWith("filter."))requestedFields.add(parameter.substring(7));
+                for(String parameter:java.util.List.of("filterField","searchField","sort")){
+                    String value=req.getParameter(parameter);
+                    if(value==null||("sort".equals(parameter)&&"id".equals(value)&&!fields.contains(value)))continue;
+                    if(!fields.contains(value)){res.setStatus(400);return;}
+                    requestedFields.add(value);
+                }
+                if(req.getParameter("search")!=null&&!req.getParameter("search").isBlank()&&req.getParameter("searchField")==null)requestedFields.addAll(fields);
+            }
+            for(String field:requestedFields){
                 if(!fields.contains(field)||!fieldAllowed(req,resource,role,field,"filter",null,null)){res.setStatus(403);return;}
             }
             if("POST".equals(method)||"PUT".equals(method)){

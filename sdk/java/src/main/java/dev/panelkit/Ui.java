@@ -46,6 +46,7 @@ public final class Ui {
                 .body(TEMPLATE.replace("__PK_NODES__",payload));
         } catch (JsonProcessingException ex) { throw new IllegalArgumentException("Invalid UI data",ex); }
     }
+    public static Component relationshipManager() { return new Component("RelationshipManager"); }
     public static Component table() { return new Component("Table"); }
     public static Component pagination() { return new Component("Pagination"); }
     public static Component virtualList() { return new Component("VirtualList"); }

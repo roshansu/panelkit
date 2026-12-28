@@ -56,7 +56,7 @@ const host = panelKit({
   panel: Panel.make("postgres").resources(
     Resource.make("Orders").form(
       Field.make("Status").views({list:true,detail:true,create:true,edit:true,filter:true}).access({read:["admin","editor","viewer"],update:["admin"]}),
-      Field.make("InternalNote").views({list:false,detail:true,create:false,edit:false,filter:false}).access({read:["admin"]}),
+      Field.make("InternalNote").views({list:false,detail:true,create:false,edit:false,filter:false}).access({read:["admin"],filter:["admin"]}),
     ).roles("admin","editor","viewer")
       .permissions({read:["admin","editor","viewer"],create:["admin","editor"],update:["admin","editor"],delete:["admin"]}),
     Resource.make("Secrets").form(Field.make("Token")).roles("admin"),
@@ -152,6 +152,8 @@ try {
     ["admin","GET",200],["admin","POST",204],["admin","PUT",204],["admin","DELETE",204],
   ]) assert.equal((await request("/api/Orders",role,method)).code,expected,`${role} ${method}`);
   assert.equal((await request("/api/Orders","admin","POST",origin,"1",[])).code,400,"malformed field arrays must not bypass field policy");
+  for(const query of ["filterField=InternalNote&filterValue=x","searchField=InternalNote&search=x","sort=InternalNote","search=x"])
+    assert.equal((await request("/api/Orders?"+query,"viewer")).code,403,query);
   const viewerRows=JSON.parse((await request("/api/Orders","viewer")).data);
   assert.deepEqual(viewerRows[0].values,["",""]);
   assert.equal((await request("/api/Orders","admin","PUT",origin,"2")).code,403);

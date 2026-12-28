@@ -14,7 +14,7 @@ try {
   });
   const page = await context.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => (console.error(e),errors.push(e.message)));
   page.setDefaultTimeout(12000);
   const loc = (s) => page.locator(s);
   const frame = page.frameLocator("#canvas");
@@ -31,7 +31,7 @@ try {
       (n) => document.querySelector("h1").textContent === n,
       name,
     );
-    await inside(".pk").waitFor();
+    await inside(".pk").waitFor().catch(error=>{throw new Error(name,{cause:error})});
   }
   for (const width of [1400, 360]) {
     await page.setViewportSize({ width, height: 850 });

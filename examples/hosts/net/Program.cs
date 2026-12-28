@@ -89,6 +89,8 @@ try {
         var reply=await client.PostAsJsonAsync(url,new{id="1"});
         Check((int)reply.StatusCode==(role=="admin"?204:403));
     }
+    foreach(var query in new[]{"filterField=Status&filterValue=x","searchField=Status&search=x","sort=Status","search=x"})
+        Check((await client.GetAsync("/admin/api/Orders?"+query)).StatusCode==HttpStatusCode.Forbidden);
     Check((await client.GetAsync("/admin/api/Orders?filter.Status=Draft")).StatusCode==HttpStatusCode.Forbidden);
     Check((await client.PostAsJsonAsync("/admin/api/Orders",new{id="1",values=Array.Empty<string>()})).StatusCode==HttpStatusCode.BadRequest);
     Check((await client.PutAsJsonAsync("/admin/api/Orders",new{id="2",values=new[]{"Denied"}})).StatusCode==HttpStatusCode.Forbidden);

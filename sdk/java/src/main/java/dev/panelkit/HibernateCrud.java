@@ -96,10 +96,11 @@ public final class HibernateCrud implements PanelController.Data {
         if(search!=null){
             if(search.length()>200)throw bad();
             if(!search.isBlank()){
-                String term=search.toLowerCase(Locale.ROOT).replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
+                boolean mongo=String.valueOf(em.getEntityManagerFactory().getProperties().get("hibernate.dialect")).toLowerCase(Locale.ROOT).contains("mongodb");
+                String term=(mongo?search:search.toLowerCase(Locale.ROOT)).replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
                 List<Predicate> any=new ArrayList<>();
                 for(String field:m.fields())if((target==null||target.equals(field))&&root.get(field).getJavaType()==String.class)
-                    any.add(cb.like(cb.lower(root.get(field)),cb.literal("%"+term+"%"),'\\'));
+                    any.add(cb.like(mongo?root.<String>get(field):cb.lower(root.get(field)),cb.literal("%"+term+"%"),'\\'));
                 if(!any.isEmpty())where.add(cb.or(any.toArray(Predicate[]::new)));
             }
         }

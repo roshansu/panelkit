@@ -150,6 +150,20 @@ function Node({ node }) {
       );
     case "useResource":
       return <Resource p={p} />;
+    case "RelationshipManager": {
+      const query=state??{page:0,pageSize:p.pageSize??10,search:""};
+      const columns=p.columns.map(key=>({key,label:key}));
+      const rows=p.rows.filter(row=>p.columns.some(key=>String(row[key]).toLowerCase().includes(query.search.toLowerCase())));
+      if(query.sort)rows.sort((a,b)=>String(a[query.sort.field]).localeCompare(String(b[query.sort.field]),undefined,{numeric:true})*(query.sort.order==="desc"?-1:1));
+      const start=query.page*query.pageSize;
+      return <UI.RelationshipManager title={title} columns={columns} rows={rows.slice(start,start+query.pageSize)}
+        total={rows.length} page={query.page} pageSize={query.pageSize} onQueryChange={set}
+        onEdit={row=>emit("edit",row.id)}
+        onAttach={p.allowAttach?()=>emit("attach",null):undefined}
+        onCreate={p.allowCreate?()=>emit("create",null):undefined}
+        onDetach={p.allowDetach?row=>emit("detach",row.id):undefined}
+        onDelete={p.allowDelete?row=>emit("delete",row.id):undefined}/>;
+    }
     case "Table":
       return (
         <UI.Card>

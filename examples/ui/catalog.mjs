@@ -438,7 +438,9 @@ add(
   "CsvExportButton",
   "Export visible rows in the browser with spreadsheet-safe cell escaping.",
   { filename: "products", label: "Export products", rowCount: [3, 1, 5] },
-  `<UI.Widget><UI.CsvExportButton rows={rows.slice(0,p.rowCount)} columns={[{key:"name",label:"Product"},{key:"price",label:"Price",value:r=>"$"+r.price},{key:"status",label:"Status"}]} filename={p.filename} label={p.label}/><p>Exports the selected sample rows only.</p></UI.Widget>`,
+  `${rows}
+//view
+<UI.Widget><UI.CsvExportButton rows={rows.slice(0,p.rowCount)} columns={[{key:"name",label:"Product"},{key:"price",label:"Price",value:r=>"$"+r.price},{key:"status",label:"Status"}]} filename={p.filename} label={p.label}/><p>Exports the selected sample rows only.</p></UI.Widget>`,
 );
 add(
   "CommandPalette",

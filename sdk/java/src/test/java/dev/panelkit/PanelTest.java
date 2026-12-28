@@ -59,6 +59,8 @@ class PanelTest {
  var html=mvc.perform(get("/admin").with(as("admin"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
  assertTrue(html.contains("X-PanelKit"));assertFalse(html.contains("__PANEL__"));
  mvc.perform(get("/admin/api/Orders").with(as("viewer"))).andExpect(jsonPath("$[0].id").value("1")).andExpect(jsonPath("$[0].values[0]").value(""));
+ for(String query:java.util.List.of("filterField=Title&filterValue=x","searchField=Title&search=x","sort=Title","search=x"))
+  mvc.perform(get("/admin/api/Orders?"+query).with(as("admin"))).andExpect(status().isForbidden());
  mvc.perform(get("/admin/api/Orders?filter.Title=Draft").with(as("admin"))).andExpect(status().isForbidden());
  for(String role:List.of("viewer","editor","admin")){
    int read=200;int create=role.equals("viewer")?403:204;int update=role.equals("admin")?204:403;int delete=role.equals("admin")?204:403;
