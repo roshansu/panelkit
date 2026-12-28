@@ -1,6 +1,6 @@
 {
   "name": "@panelkiit/react",
-  "version": "1.9.0",
+  "version": "2.3.0",
   "type": "module",
   "license": "MIT",
   "description": "Customizable React admin components for dashboards, data tables and forms",
