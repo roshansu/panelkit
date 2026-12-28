@@ -17,6 +17,7 @@ const { pathToFileURL } = require("node:url")
     await page.locator(".langs a").filter({hasText:new RegExp(lang+"$")}).click()
     await page.waitForSelector('a[download][href="'+({"Java":"java",".NET":"dotnet","JavaScript":"javascript"})[lang]+'.zip"]')
     assert((await page.locator("main").innerText()).includes(name))
+    assert((await page.locator("main").innerText()).includes("2.3.0"))
   }
   await page.keyboard.press("Control+k")
   await page.fill("#query","relationships")
@@ -31,6 +32,9 @@ const { pathToFileURL } = require("node:url")
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),href)
   }
   for (const [language,app] of [["java","spring"],["javascript","express"],["dotnet","aspnet"]]) {
+    await page.goto(url.split("#")[0]+"#connected/"+language)
+    await page.waitForSelector('main a[download][href="'+app+'-connected.zip"]')
+    assert((await page.locator("main").innerText()).includes("2.3.0"))
     for (const db of ["postgres","mysql","sqlserver","mongodb"]) {
       await page.goto(url+"#deployment/"+language+"/"+db)
       await page.waitForSelector('a[download][href="'+app+'-production.zip"]')

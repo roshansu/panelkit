@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['sdk/**','examples/connected/**','examples/ui/**','examples/crud-test.py','.github/workflows/connected.yml']
+    paths: ['docs/*-connected.zip','release/crud.py','sdk/**','examples/connected/**','examples/ui/**','examples/crud-test.py','.github/workflows/connected.yml']
 permissions:
   contents: read
 jobs:
@@ -45,3 +45,17 @@ jobs:
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -days 7 -keyout key.pem -out cert.pem -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1
           python3 ../../crud-test.py --connected
+      - name: Test the published SDK from the downloadable project
+        run: |
+          python3 release/crud.py
+          git diff --exit-code -- 'docs/*-connected.zip'
+          host="${{ matrix.host }}"
+          unzip -q "docs/$host-connected.zip" -d "$RUNNER_TEMP/$host"
+          cd "$RUNNER_TEMP/$host"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 7 -keyout key.pem -out cert.pem -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1
+          case "$host" in
+            express) npm ci && npm run setup ;;
+            spring) mvn -B -ntp -Dmaven.repo.local="$RUNNER_TEMP/central" package ;;
+            aspnet) dotnet build --packages "$RUNNER_TEMP/nuget" ;;
+          esac
+          python3 "$GITHUB_WORKSPACE/examples/crud-test.py" --connected

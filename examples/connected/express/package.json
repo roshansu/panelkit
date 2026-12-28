@@ -7,7 +7,7 @@
     "start": "node server.mjs"
   },
   "dependencies": {
-    "@panelkiit/core": "file:../../../sdk/javascript",
+    "@panelkiit/core": "2.3.0",
     "express": "^5.1.0",
     "@prisma/client": "6.19.0",
     "prisma": "6.19.0"

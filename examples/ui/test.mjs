@@ -108,7 +108,7 @@ try {
   await loc("#copyInstall").click();
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
-    "npm install --install-links ./panelkit/sdk/react",
+    "npm install @panelkiit/react@2.3.0",
   );
   const downloaded = page.waitForEvent("download");
   await loc("#save").click();

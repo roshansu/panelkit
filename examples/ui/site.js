@@ -14,23 +14,23 @@ const platforms = {
   react: {
     label: "React",
     file: "App.jsx",
-    install: "npm install --install-links ./panelkit/sdk/react",
-    heading: "Install from the PanelKit source folder",
-    note: "In a React 18+ project, first run git clone --depth 1 https://github.com/roshansu/panelkit.git then run the install command above. The npm release predates these layouts.",
+    install: "npm install @panelkiit/react@2.3.0",
+    heading: "Install in a React 18+ project",
+    note: "Install from npm, save the example as App.jsx and start your React application. Include the styles import shown below.",
   },
   java: {
     label: "Spring Boot",
     file: "Demo.java",
     install: dependency,
     heading: "Add to pom.xml → dependencies",
-    note: "Use JDK 17. For RelationshipManager, build the checkout with mvn -f sdk/java/pom.xml install using an isolated Maven repository and change the sample dependency to 2.2.0 there. Run mvn spring-boot:run and open http://localhost:8080.",
+    note: "Use JDK 17 and Maven. Extract the project, run mvn spring-boot:run and open http://localhost:8080.",
   },
   dotnet: {
     label: "ASP.NET Core",
     file: "Program.cs",
-    install: "dotnet add package PanelKit --version 1.9.0",
+    install: "dotnet add package PanelKit --version 2.3.0",
     heading: "Install in a .NET 8 web project",
-    note: "Use .NET 8. For RelationshipManager, remove the package reference and run dotnet add reference /path/to/panelkit/sdk/dotnet/PanelKit.csproj. Run dotnet run --urls http://localhost:5080.",
+    note: "Extract the project and run dotnet run --urls http://localhost:5080 with the .NET 8 SDK. Open that address in your browser.",
   },
 };
 const suffix = () => (language === "react" ? "" : "/" + language);
@@ -316,7 +316,7 @@ window.addEventListener("hashchange", route);
 route();
 frame.onload = attach;
 frame.srcdoc =
-  '<!doctype html><html lang="en"><head><link rel="stylesheet" href="preview.css?v=2.0.2"><style>body{margin:0} ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#959aad66;border-radius:8px}</style></head><body><div id="mount"></div></body></html>';
+  '<!doctype html><html lang="en"><head><link rel="stylesheet" href="preview.css?v=2.3.0"><style>body{margin:0} ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#959aad66;border-radius:8px}</style></head><body><div id="mount"></div></body></html>';
 
 function adjacentLinks() {
   const index = names.indexOf(current.name);

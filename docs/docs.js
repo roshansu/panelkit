@@ -7,7 +7,7 @@ const langs = {
     "JavaScript",
     "Node.js 22 and npm",
     "node --version\nnpm --version",
-    "npm init -y\nnpm install @panelkiit/core@2.1.0",
+    "npm init -y\nnpm install @panelkiit/core@2.3.0",
     "node app.mjs",
     "https://www.npmjs.com/package/@panelkiit/core",
     "npm",
@@ -19,7 +19,7 @@ const langs = {
     "java -version\nmvn -version",
     "mvn dependency:resolve",
     "mvn compile exec:java",
-    "https://central.sonatype.com/artifact/io.github.roshansu/panelkit-spring/1.2.0",
+    "https://central.sonatype.com/artifact/io.github.roshansu/panelkit-spring/2.3.0",
     "Maven Central",
     "https://adoptium.net/",
   ],
@@ -27,9 +27,9 @@ const langs = {
     ".NET",
     ".NET 8 SDK",
     "dotnet --version",
-    "dotnet new console --framework net8.0\ndotnet add package PanelKit --version 1.2.0",
+    "dotnet new console --framework net8.0\ndotnet add package PanelKit --version 2.3.0",
     "dotnet run",
-    "https://www.nuget.org/packages/PanelKit/1.2.0",
+    "https://www.nuget.org/packages/PanelKit/2.3.0",
     "NuGet",
     "https://dotnet.microsoft.com/download/dotnet/8.0",
   ],
@@ -51,7 +51,7 @@ const pages = {
     "Getting started",
     "Connected panels",
     "Database",
-    "Use a database, authenticated users and server actions with the v2.0 UI.",
+    "Use a database, authenticated users and server actions with the 2.3.0 UI.",
   ],
   cli: [
     "Getting started",
@@ -259,9 +259,9 @@ function nativeGuide() {
     ? `<dependency>
   <groupId>io.github.roshansu</groupId>
   <artifactId>panelkit-spring</artifactId>
-  <version>2.1.0</version>
+  <version>2.3.0</version>
 </dependency>`
-    : "dotnet add package PanelKit --version 2.1.0";
+    : "dotnet add package PanelKit --version 2.3.0";
   const snippet = java
     ? `@GetMapping("/dashboard")
 public ResponseEntity<String> dashboard() {
@@ -354,7 +354,7 @@ function connectedGuide() {
     javascript: [
       "express",
       8443,
-      "npm ci --install-links\nnpm run setup",
+      "npm ci\nnpm run setup",
       "npm start",
       "server.mjs",
       "Prisma and SQLite",
@@ -363,7 +363,7 @@ function connectedGuide() {
     java: [
       "spring",
       8444,
-      "mvn -f ../../../sdk/java/pom.xml clean install\nmvn package",
+      "mvn package",
       "java -jar target/orders-1.0.0.jar",
       "src/main/java/example/Application.java",
       "Hibernate and file-backed H2",
@@ -372,7 +372,7 @@ function connectedGuide() {
     dotnet: [
       "aspnet",
       8445,
-      "dotnet pack ../../../sdk/dotnet -o ../../../packages-local\ndotnet build -p:RestoreAdditionalProjectSources=../../../packages-local",
+      "dotnet build",
       "dotnet run --no-build",
       "Program.cs",
       "Entity Framework Core and SQLite",
@@ -380,22 +380,13 @@ function connectedGuide() {
     ],
   }[lang];
   return (
-    note(
-      "Build SDK 2.2.0 from source for the new query, audit and saved-view features. Earlier published SDKs do not include these additions.",
-    ) +
-    h("Build from source") +
-    p(
-      "Install Git, OpenSSL, Node.js 22 for asset generation and " +
-        langs[lang][1] +
-        ". Run these commands from a fresh checkout in a terminal with OpenSSL on PATH. On Windows you can use Git Bash.",
-    ) +
-    code(
-      "git clone https://github.com/roshansu/panelkit.git\ncd panelkit\nnode sdk/assets.mjs\ncd examples/connected/" +
-        dir +
-        "\n" +
-        build,
-    ) +
-    h("Start the local HTTPS server") +
+    h("1. Download the " + ({express:"Express",spring:"Spring Boot",aspnet:"ASP.NET Core"})[dir] + " project") +
+    p('Use ' + langs[lang][1] + ' and OpenSSL 3. Extract the ZIP into an empty folder. The project includes the PanelKit 2.3.0 dependency, a local database configuration and three test roles.') +
+    '<a class="primary" download href="' + dir + '-connected.zip">Download ' + dir + ' · 2.3.0 ZIP</a>' +
+    h("2. Install dependencies and prepare the database") +
+    p("From the extracted folder, run these commands. " + adapter + " stores the orders locally.") +
+    code(build) +
+    h("3. Start the local HTTPS server") +
     code(
       'openssl req -x509 -newkey rsa:2048 -nodes -days 7 -keyout key.pem -out cert.pem -subj "/CN=127.0.0.1" -addext subjectAltName=IP:127.0.0.1\n' +
         start,
@@ -405,7 +396,7 @@ function connectedGuide() {
         port +
         "/admin/</code>. Check that the self-signed certificate belongs to your local server. Enter <code>editor</code> and the temporary password printed alongside that role. Use separate browser profiles for different accounts because HTTP Basic credentials are cached.",
     ) +
-    h("Save an order") +
+    h("4. Save an order") +
     p(
       "Choose Create, enter a title, select Paid and save. The server validates the ordered fields and writes them through " +
         adapter +
@@ -434,7 +425,7 @@ function connectedGuide() {
     code(connectedActions[lang], source + " · action") +
     h("Verify the integration") +
     p(
-      "Stop the server first. Run the suite in a fresh disposable checkout with an empty sample database. It starts and restarts the app, tests rejected requests and exercises the UI. Install Python 3 and Microsoft Edge first.",
+      "Stop the server. For the automated suite, use a fresh repository checkout with Python 3, Node 22, Git and Edge. In examples/connected/" + dir + ", repeat the build and certificate commands above without starting the server. The suite starts the app and tests persistence, permissions and the UI.",
     ) +
     code("npm ci --prefix ../../ui\npython ../../crud-test.py --connected") +
     h("Deployment boundaries") +
@@ -458,7 +449,7 @@ function dataGuide() {
   };
   return (
     note(
-      "Build from the updated GitHub source to use these additions. Published React 1.8.0 and core SDK 2.1.0 packages predate these APIs.",
+      "The published 2.3.0 SDKs include these APIs. Try the queries in the connected Orders project.",
     ) +
     h("Database queries") +
     p(
@@ -513,10 +504,10 @@ function dependencyGuide() {
     ) +
     h("Runtime and host dependencies") +
     '<div class="table-wrap"><table><thead><tr><th>SDK</th><th>Required</th><th>Optional or host supplied</th><th>Published package</th></tr></thead><tbody>' +
-    '<tr><td>React</td><td>React 18+ peer dependency and a bundler that handles CSS imports</td><td>Mounting renderer, API client and backend framework are application choices</td><td><code>@panelkiit/react@1.8.0</code></td></tr>' +
-    '<tr><td>JavaScript backend</td><td>Node.js 22+, npm</td><td>Express 5 is an optional peer for the Express adapter; Prisma and its database provider belong to the host app</td><td><code>@panelkiit/core@2.1.0</code></td></tr>' +
-    '<tr><td>Java</td><td>JDK 17+, Maven 3.9+</td><td>Spring Web, Spring Security, persistence provider, database driver and datasource are host responsibilities</td><td><code>io.github.roshansu:panelkit-spring:1.2.0</code></td></tr>' +
-    '<tr><td>.NET</td><td>.NET 8 SDK</td><td>ASP.NET Core shared framework; choose an EF Core provider and configure the datasource in the host</td><td><code>PanelKit 1.2.0</code></td></tr>' +
+    '<tr><td>React</td><td>React 18+ peer dependency and a bundler that handles CSS imports</td><td>Mounting renderer, API client and backend framework are application choices</td><td><code>@panelkiit/react@2.3.0</code></td></tr>' +
+    '<tr><td>JavaScript backend</td><td>Node.js 22+, npm</td><td>Express 5 is an optional peer for the Express adapter; Prisma and its database provider belong to the host app</td><td><code>@panelkiit/core@2.3.0</code></td></tr>' +
+    '<tr><td>Java</td><td>JDK 17+, Maven 3.9+</td><td>Spring Web, Spring Security, persistence provider, database driver and datasource are host responsibilities</td><td><code>io.github.roshansu:panelkit-spring:2.3.0</code></td></tr>' +
+    '<tr><td>.NET</td><td>.NET 8 SDK</td><td>ASP.NET Core shared framework; choose an EF Core provider and configure the datasource in the host</td><td><code>PanelKit 2.3.0</code></td></tr>' +
     '</tbody></table></div>' +
     h("What each package does") +
     p("The React package renders client-side UI and provides components and hooks. It does not create API routes or persist records. The JavaScript core package builds panel definitions and provides Express, ORM, audit and UI helpers. The Java and .NET packages provide server-side panel builders and embedded browser assets; they do not select your database, identity provider or migration strategy.") +
@@ -539,7 +530,7 @@ function dependencyGuide() {
     '<tr><td><code>new EntityCrud&lt;TContext&gt;(panel, tenantResolver)</code></td><td>EF Core DbContext registered in ASP.NET dependency injection; call <code>Map&lt;TEntity&gt;(...)</code> for each resource</td><td>CRUD handler delegate for <code>PanelHost</code>; call <code>Audit(...)</code> to attach a sink</td></tr>' +
     '</tbody></table></div>' +
     h("Published versions and source versions") +
-    p("The docs install commands pin the published package versions listed above. The checked-out source currently declares React 1.9.0, JavaScript core 2.2.0, Java 2.2.0 and .NET 2.2.0. Those source versions are not registry releases. Do not change an install command to a source version unless that version has actually been published.") +
+    p("The four published SDKs share version 2.3.0. Install the backend package for your framework. Add @panelkiit/react only for a separate React frontend.") +
     h("Database provider choices") +
     p("A database engine is not bundled by PanelKit. Use the provider supported by your ORM: Prisma provider configuration and generated client for JavaScript; a JDBC driver and Hibernate dialect for Java; or an EF Core provider for .NET. Keep credentials in environment or secret storage, apply migrations through your existing process, and test provider-specific query behavior before production.") +
     h("Install only what you use") +
@@ -595,7 +586,7 @@ function article() {
       p(
         'In your React 18 or newer project, add <a href="https://www.npmjs.com/package/@panelkiit/react">PanelKit React</a>. This package works independently of the optional core SDK.',
       ) +
-      code("npm install @panelkiit/react@1.8.0") +
+      code("npm install @panelkiit/react@2.3.0") +
       h("Build a catalog") +
       p(
         "Render this component in a React project that supports CSS imports. Add a product, then search and sort the list. This first example keeps changes in memory until you reload.",
@@ -736,7 +727,7 @@ export function Catalog(){
   if (slug === "installation")
     return (
       note(
-        go("connected", "Build a connected panel from the v2.0 source") +
+        go("connected", "Run a PanelKit 2.3.0 admin panel") +
           " with persistent data and server actions.",
       ) +
       note(
@@ -747,8 +738,8 @@ export function Catalog(){
           ". " +
           (lang === "javascript"
             ? ""
-            : go("nativeui", "Set up the v1.9 UI SDK") +
-              ". The starter below uses the earlier core SDK."),
+            : go("nativeui", "Set up the 2.3.0 UI SDK") +
+              "."),
       ) +
       h("Requirements") +
       p(
@@ -775,7 +766,7 @@ export function Catalog(){
       (lang === "java" ? code(project, manifest) : "") +
       code(install) +
       note(
-        'This guide uses SDK <strong>1.2.0</strong> from <a href="' +
+        'This guide uses SDK <strong>2.3.0</strong> from <a href="' +
           url +
           '">' +
           registry +

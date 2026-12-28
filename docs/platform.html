@@ -7,10 +7,10 @@ body{font:16px/1.65 system-ui;margin:0 auto;max-width:850px;padding:2rem 5vw 6re
 </style>
 <body><a href="index.html">← PanelKit documentation</a>
 <h1>Building an admin workspace</h1>
-<small>Development checkout · Phases 2–8</small>
-<p>Build the local packages before using these APIs. Public package versions may differ. Run the examples from the PanelKit root with Node 22, Java 17 and .NET 8.</p>
+<small>PanelKit SDKs 2.3.0</small>
+<p>Choose a <a href="./#installation/javascript">framework guide</a> or install both npm packages in a React project with a Node backend. Use Node 22, Java 17 or .NET 8.</p><pre>npm install @panelkiit/core@2.3.0 @panelkiit/react@2.3.0</pre>
 <nav><a href="#links">Relationships</a><a href="#ui">UI</a><a href="#data">Data operations</a><a href="#live">Providers</a><a href="#access">Accessibility</a><a href="#plugins">Plugins</a><a href="#results">Test results</a></nav>
-<pre>npm ci --prefix sdk/react
+<p>Only contributors running the repository test fixtures need the following build steps.</p><pre>npm ci --prefix sdk/react
 npm run build --prefix sdk/react
 npm ci --prefix examples/ui
 npm run build --prefix examples/ui
