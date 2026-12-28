@@ -93,3 +93,29 @@ test("SQLite state, audit rollback and import reports",async()=>{
    assert.equal((await store.report(id)).valid,10);
  }finally{db.close();}
 });
+
+test("persistent import queue isolates tenants, recovers leases and releases payloads",async()=>{
+ const {DatabaseSync}=await import("node:sqlite");
+ const {importQueue}=await import("../sdk/javascript/history.mjs");
+ const db=new DatabaseSync(":memory:");
+ try{
+  const q=importQueue(db,"a","Orders"),other=importQueue(db,"b","Orders");
+  const id=q.enqueue("Name\nChair");
+  assert.equal(other.status(id),undefined);
+  const writes=[];
+  const worker={mapping:{name:"Name"},validate:r=>!r.name&&"required",commit:(rows,key)=>writes.push({rows,key})};
+  assert.equal(await other.runNext(worker),undefined);
+  db.exec("UPDATE pk_imports SET state='running',lease='expired'");
+  await Promise.all([q.runNext(worker),q.runNext(worker)]);
+  assert.deepEqual(writes,[{rows:[{name:"Chair"}],key:id}]);
+  assert.equal(q.status(id).state,"completed");
+  const invalid=q.enqueue("[{}]","json");
+  await q.runNext(worker);
+  assert.equal(q.status(invalid).report.errors[0].row,1);
+  const bad=q.enqueue("bad","json");
+  await assert.rejects(q.runNext(worker));
+  assert.equal(q.status(bad).state,"failed");
+  assert.equal(db.prepare("SELECT count(payload) AS n FROM pk_imports").get().n,0);
+  assert.equal(writes.length,1);
+ }finally{db.close()}
+});

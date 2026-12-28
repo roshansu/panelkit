@@ -613,6 +613,7 @@ export function RelationshipManager({
       {error && <p role="alert">{error}</p>}
       <Table
         rows={rows}
+        stacked
         columns={onEdit || onDetach || onDelete ? [...columns, actionColumn] : columns}
         sortable={Boolean(onQueryChange)}
         searchable={Boolean(onQueryChange)}

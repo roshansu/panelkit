@@ -74,6 +74,7 @@ public final class HibernateCrud implements PanelController.Data {
         if(n==null)return fallback;
         try{int i=Integer.parseInt(n);if(i<0||i>max)throw bad();return i;}catch(NumberFormatException ex){throw bad();}
     }
+    private boolean mongoDialect(){return String.valueOf(em.getEntityManagerFactory().getProperties().get("hibernate.dialect")).toLowerCase(Locale.ROOT).contains("mongodb");}
     private <T> List<Predicate> predicates(CriteriaBuilder cb,Root<T> root,Mapping m,String scope,HttpServletRequest req){
         List<Predicate> where=new ArrayList<>();
         String id=req.getParameter("recordId");
@@ -96,7 +97,7 @@ public final class HibernateCrud implements PanelController.Data {
         if(search!=null){
             if(search.length()>200)throw bad();
             if(!search.isBlank()){
-                boolean mongo=String.valueOf(em.getEntityManagerFactory().getProperties().get("hibernate.dialect")).toLowerCase(Locale.ROOT).contains("mongodb");
+                boolean mongo=mongoDialect();
                 String term=(mongo?search:search.toLowerCase(Locale.ROOT)).replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
                 List<Predicate> any=new ArrayList<>();
                 for(String field:m.fields())if((target==null||target.equals(field))&&root.get(field).getJavaType()==String.class)
@@ -144,8 +145,11 @@ public final class HibernateCrud implements PanelController.Data {
             }).toList();
             if(!metadata)return rows;
             CriteriaQuery<Long> count=cb.createQuery(Long.class);Root<T> countRoot=count.from(type);
-            long total=em.createQuery(count.select(cb.count(countRoot))
-                .where(predicates(cb,countRoot,m,scope,req).toArray(Predicate[]::new))).getSingleResult();
+            count.select(cb.count(countRoot.get(b.key())))
+                .where(predicates(cb,countRoot,m,scope,req).toArray(Predicate[]::new));
+            // MongoDB Hibernate 1.0 requires an explicit group for accumulators.
+            if(mongoDialect())count.groupBy(scope!=null?countRoot.get(b.tenantField()):cb.literal("all"));
+            long total=em.createQuery(count).getResultList().stream().mapToLong(Long::longValue).sum();
             return Map.of("rows",rows,"total",total,"offset",offset,"limit",limit);
         }
         List<Predicate> where=new ArrayList<>();if(scope!=null)where.add(cb.equal(root.get(b.tenantField()),scope));

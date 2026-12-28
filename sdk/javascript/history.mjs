@@ -98,3 +98,49 @@ export function liveEvents(subscribe,authorize){
     }catch(e){res.end();throw e;}
   };
 }
+
+// Dedicated SQLite connection. Each chunk is independently validated and committed.
+// Commit must deduplicate by id in the same transaction as its domain writes.
+export function importQueue(db,tenant,resource){
+  if(!tenant||!resource)throw Error("Missing scope");
+  const scope=JSON.stringify([tenant,resource]);
+  db.exec(`CREATE TABLE IF NOT EXISTS pk_imports(
+    scope TEXT NOT NULL,id TEXT PRIMARY KEY,format TEXT,payload TEXT,
+    state TEXT,lease TEXT,expires INTEGER,report TEXT);
+    CREATE INDEX IF NOT EXISTS pk_pending ON pk_imports(scope,state,expires)`);
+  return {
+    enqueue(text,format="csv"){
+      if(typeof text!=="string"||Buffer.byteLength(text)>4194304||!["csv","json"].includes(format))throw Error("Invalid chunk");
+      const id=randomUUID();
+      db.prepare("INSERT INTO pk_imports VALUES(?,?,?,?,'queued',NULL,0,NULL)").run(scope,id,format,text);
+      return id;
+    },
+    status(id){
+      const job=db.prepare("SELECT state,report FROM pk_imports WHERE scope=? AND id=?").get(scope,id);
+      if(job)return {state:job.state,report:JSON.parse(job.report)};
+    },
+    async runNext({mapping,validate,commit}){
+      if(typeof commit!=="function"||typeof validate!=="function")throw Error("Worker callbacks required");
+      const lease=randomUUID(), now=Date.now();
+      const job=db.prepare(`UPDATE pk_imports SET state='running',lease=?,expires=? WHERE rowid=(
+        SELECT rowid FROM pk_imports WHERE scope=? AND state IN ('queued','running')
+        AND expires<=? ORDER BY rowid LIMIT 1) RETURNING id,payload,format`).get(lease,now+300000,scope,now);
+      if(!job)return;
+      function finish(state,report){
+        const result=db.prepare("UPDATE pk_imports SET state=?,report=?,payload=NULL,lease=NULL WHERE scope=? AND id=? AND lease=?")
+          .run(state,JSON.stringify(report),scope,job.id,lease);
+        if(!result.changes)throw Error("Import lease lost");
+      }
+      let report;
+      try{
+        const {importRows}=await import("./operations.mjs");
+        report=await importRows({text:job.payload,format:job.format,mapping,validate,commit:rows=>commit(rows,job.id)});
+      }catch(error){
+        finish("failed",{message:"Worker failed"});
+        throw error;
+      }
+      finish(report.committed?"completed":"invalid",{valid:report.valid,errors:report.errors});
+      return job.id;
+    }
+  };
+}

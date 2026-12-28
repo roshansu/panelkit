@@ -1864,6 +1864,7 @@ function RelationshipManager({
       Table,
       {
         rows,
+        stacked: true,
         columns: onEdit || onDetach || onDelete ? [...columns, actionColumn] : columns,
         sortable: Boolean(onQueryChange),
         searchable: Boolean(onQueryChange),
