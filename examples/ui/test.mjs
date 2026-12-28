@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import { build, transform } from "esbuild";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import * as UI from "@panelkiit/react";
+import { catalog } from "./catalog.mjs";
 const base = process.argv[2] || "http://127.0.0.1:8328/";
 const browser = await chromium.launch({
   channel: process.env.BROWSER_CHANNEL || "msedge",
@@ -23,7 +23,7 @@ try {
   await page.goto(base + "components.html");
   await inside("[data-panelkit]").waitFor();
   const names = await loc("#entries a").allTextContents();
-  assert.deepEqual([...names].sort(), Object.keys(UI).sort());
+  assert.deepEqual([...names].sort(), catalog.map(c=>c.name).sort());
   const examples = {};
   async function visit(name) {
     await page.evaluate((n) => (location.hash = n), name);

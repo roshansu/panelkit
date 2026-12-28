@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 const out = "../../docs/";
 const text = (f) => read(f, "utf8").replaceAll("\r\n", "\n");
 // Utility helpers and the React-only CSV picker do not have native Java/.NET component previews.
-const sharedPreviewExports = Object.keys(SDK).filter((name) =>
+export const sharedPreviewExports = Object.keys(SDK).filter((name) =>
   !["resilientProvider","connectInvalidation","createDataProvider", "createGraphQLProvider", "createRelationshipProvider", "withQueryCache", "subscribeToEvents", "parseCsv", "serializeCsv", "CsvImportButton", "AuditLog"].includes(name),
 );
 assert.deepEqual(catalog.map((c) => c.name).sort(), sharedPreviewExports.sort());

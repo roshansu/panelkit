@@ -50,7 +50,7 @@ jobs:
           done
           node examples/ui/host-test.mjs
   adapters:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -89,6 +89,7 @@ jobs:
           node examples/hosts/express.mjs
           node --experimental-sqlite --test examples/platform-test.mjs
           node examples/platform/hosts.mjs
+          node examples/platform/storage.mjs
           node --experimental-sqlite examples/platform/browser.mjs
           node examples/platform-bench.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v4

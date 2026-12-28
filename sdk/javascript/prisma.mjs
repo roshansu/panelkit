@@ -81,20 +81,22 @@ export function prismaCrud(
         reject();
       if ((!fields.includes(sort) && sort !== key) || !["asc", "desc"].includes(direction)) reject();
       const where = { ...scope };
-      if(query.recordId!==undefined)where[key]=scalar(query.recordId,types[key]);
+      const conditions = [];
+      if(query.recordId!==undefined)conditions.push({[key]:scalar(query.recordId,types[key])});
       for (const [name, value] of Object.entries(query)) {
         if (!name.startsWith("filter.")) continue;
         const field = name.slice(7);
         if (!fields.includes(field) || typeof value !== "string" || value.length > 512) reject();
         if (form[field]?.options?.length && !form[field].options.includes(value)) reject();
-        where[field] = scalar(value, types[field]);
+        conditions.push({[field]:scalar(value, types[field])});
       }
       const search = query.search;
       if (search !== undefined) {
         if (typeof search !== "string" || search.length > 200) reject();
         const searchable = fields.filter((field) => (!query.searchField||field===query.searchField)&&!["number", "date", "toggle", "file", "image"].includes(form[field]?.type));
-        if (search.trim() && searchable.length) where.OR = searchable.map((field) => ({ [field]: { contains: search.trim() } }));
+        if (search.trim() && searchable.length) conditions.push({OR:searchable.map((field) => ({ [field]: { contains: search.trim() } }))});
       }
+      if (conditions.length) where.AND = [...(Array.isArray(scope.AND) ? scope.AND : scope.AND ? [scope.AND] : []), ...conditions];
       const args = {
         select,
         where,
