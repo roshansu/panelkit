@@ -20,9 +20,9 @@ function searchable(row, r) {
   return row.values
     .filter(
       (_, i) =>
-        !["image", "file"].includes(
-          cfg.models?.[r.name]?.form?.[r.fields[i]]?.type,
-        ),
+        !["image", "file"].includes(cfg.models?.[r.name]?.form?.[r.fields[i]]?.type) &&
+        cfg.models?.[r.name]?.form?.[r.fields[i]]?.views?.filter !== false &&
+        (!cfg.models?.[r.name]?.form?.[r.fields[i]]?.access?.filter || cfg.models?.[r.name]?.form?.[r.fields[i]]?.access?.filter.includes(role)),
     )
     .join(" ")
     .toLowerCase();

@@ -5,6 +5,12 @@ datasource db {
   provider = "sqlite"
   url = env("DATABASE_URL")
 }
+model Edge {
+  id Int @id @default(autoincrement())
+  parent String
+  child String
+  @@unique([parent, child])
+}
 model Order {
   id Int @id @default(autoincrement())
   title String
@@ -15,4 +21,14 @@ model PanelKitInbox {
   owner String @id
   revision Int
   payload String
+}
+model PanelKitAuditEvent {
+  id Int @id @default(autoincrement())
+  version Int
+  occurredAt DateTime
+  actor String
+  tenant String?
+  resource String
+  operation String
+  recordId String
 }

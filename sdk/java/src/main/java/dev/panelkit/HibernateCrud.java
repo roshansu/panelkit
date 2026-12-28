@@ -23,12 +23,21 @@ public final class HibernateCrud implements PanelController.Data {
     private final EntityManager em;
     private final TransactionTemplate transaction;
     private final Function<HttpServletRequest,String> tenant;
-    private java.util.function.Consumer<Map<String,Object>> auditSink;
-    public HibernateCrud audit(java.util.function.Consumer<Map<String,Object>> sink){this.auditSink=Objects.requireNonNull(sink);return this;}
+    private AuditSink audit;
+    public HibernateCrud audit(java.util.function.Consumer<Map<String,Object>> sink){
+        this.audit=e->sink.accept(Map.of("resource",e.resource(),"actor",e.actor(),"id",e.recordId(),"time",e.occurredAt().toString(),"tenant",Objects.toString(e.tenant(),""),"method",switch(e.operation()){case "create"->"POST";case "update"->"PUT";default->"DELETE";}));
+        return this;
+    }
     private static final Logger log=Logger.getLogger("panelkit.audit");
     public HibernateCrud(Panel panel, EntityManager em, PlatformTransactionManager manager,
                          Map<String,Binding> bindings,Function<HttpServletRequest,String> tenant) throws Exception {
+        this(panel,em,manager,bindings,tenant,event->log.info(event.toString()));
+    }
+    public HibernateCrud(Panel panel, EntityManager em, PlatformTransactionManager manager,
+                         Map<String,Binding> bindings,Function<HttpServletRequest,String> tenant,
+                         AuditSink audit) throws Exception {
         this.em=em;this.transaction=new TransactionTemplate(manager);this.tenant=tenant;
+        this.audit=Objects.requireNonNull(audit);
         var cfg=new ObjectMapper().readTree(panel.json());
         for(var r:cfg.get("resources")){
             var name=r.get("name").asText();
@@ -65,6 +74,37 @@ public final class HibernateCrud implements PanelController.Data {
         if(n==null)return fallback;
         try{int i=Integer.parseInt(n);if(i<0||i>max)throw bad();return i;}catch(NumberFormatException ex){throw bad();}
     }
+    private <T> List<Predicate> predicates(CriteriaBuilder cb,Root<T> root,Mapping m,String scope,HttpServletRequest req){
+        List<Predicate> where=new ArrayList<>();
+        String id=req.getParameter("recordId");
+        if(id!=null)where.add(cb.equal(root.get(m.binding().key()),fieldValue(id,m.keyType(),com.fasterxml.jackson.databind.node.MissingNode.getInstance())));
+        if(scope!=null)where.add(cb.equal(root.get(m.binding().tenantField()),scope));
+        String filter=req.getParameter("filterField"),legacyValue=req.getParameter("filterValue"),target=req.getParameter("searchField");
+        if(target!=null&&(!m.fields().contains(target)||req.getParameter("search")==null))throw bad();
+        if(filter!=null||legacyValue!=null){
+            if(filter==null||!m.fields().contains(filter)||legacyValue==null||legacyValue.length()>512)throw bad();
+            where.add(cb.equal(root.get(filter),fieldValue(legacyValue,root.get(filter).getJavaType(),com.fasterxml.jackson.databind.node.MissingNode.getInstance())));
+        }
+        for(var entry:req.getParameterMap().entrySet())if(entry.getKey().startsWith("filter.")){
+            String field=entry.getKey().substring(7);
+            if(!m.fields().contains(field)||entry.getValue().length!=1||entry.getValue()[0].length()>512)throw bad();
+            String value=entry.getValue()[0];if(value.isBlank())continue;
+            try{where.add(cb.equal(root.get(field),fieldValue(value,root.get(field).getJavaType(),m.form().path(field))));}
+            catch(RuntimeException ex){throw bad();}
+        }
+        String search=req.getParameter("search");
+        if(search!=null){
+            if(search.length()>200)throw bad();
+            if(!search.isBlank()){
+                String term=search.toLowerCase(Locale.ROOT).replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
+                List<Predicate> any=new ArrayList<>();
+                for(String field:m.fields())if((target==null||target.equals(field))&&root.get(field).getJavaType()==String.class)
+                    any.add(cb.like(cb.lower(root.get(field)),"%"+term+"%",'\\'));
+                if(!any.isEmpty())where.add(cb.or(any.toArray(Predicate[]::new)));
+            }
+        }
+        return where;
+    }
     @Override public Object handle(HttpServletRequest req,String resource,JsonNode body){
         var m=mappings.get(resource);
         if(m==null||req.getUserPrincipal()==null)throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -72,60 +112,42 @@ public final class HibernateCrud implements PanelController.Data {
         if(tenant!=null&&(scope==null||scope.isBlank()))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         String method=req.getMethod();
         if(!List.of("GET","POST","PUT","DELETE").contains(method))throw bad();
-        Object result=transaction.execute(tx->dispatch(m,method,scope,req,body));
+        Object result=transaction.execute(tx->dispatch(resource,m,method,scope,req,body));
         if(method.equals("GET"))return result;
-        if(auditSink!=null){
-            auditSink.accept(Map.of("actor",req.getUserPrincipal().getName(),"tenant",scope==null?"":scope,"resource",resource,"method",method,"id",result,"time",Instant.now().toString()));
-            return null;
-        }
-        try{
-            log.info(new ObjectMapper().writeValueAsString(Map.of("actor",req.getUserPrincipal().getName(),"tenant",scope==null?"":scope,"resource",resource,"method",method,"id",result,"time",Instant.now().toString())));
-        }catch(com.fasterxml.jackson.core.JsonProcessingException e){log.warning("Audit serialization failed");}
         return null;
     }
-    private <T> Object dispatch(Mapping m,String method,String scope,HttpServletRequest req,JsonNode body){
+    private <T> Object dispatch(String resource,Mapping m,String method,String scope,HttpServletRequest req,JsonNode body){
         var b=m.binding();
         var cb=em.getCriteriaBuilder();
         @SuppressWarnings("unchecked") Class<T> type=(Class<T>)b.entity();
         var query=cb.createQuery(type);
         Root<T> root=query.from(type);
-        List<Predicate> where=new ArrayList<>();
-        if(scope!=null)where.add(cb.equal(root.get(b.tenantField()),scope));
         if(method.equals("GET")){
-            Function<String,String> param = name -> {
-                var values = req.getParameterValues(name);
-                if(values == null) return null;
-                if(values.length != 1 || values[0].isEmpty() || values[0].length()>256) throw bad();
-                return values[0];
-            };
-            String sort = Optional.ofNullable(param.apply("sort")).orElse(b.key());
-            String direction = Optional.ofNullable(param.apply("direction")).orElse("asc");
-            if(!sort.equals(b.key())&&!m.fields().contains(sort)||!List.of("asc","desc").contains(direction)) throw bad();
-            for(var pair:List.of(List.of("searchField","search"),List.of("filterField","filterValue"))){
-                String field=param.apply(pair.get(0)), value=param.apply(pair.get(1));
-                if((field==null)!=(value==null))throw bad();
-                if(field!=null){
-                    if(!m.fields().contains(field))throw bad();
-                    var fieldType=em.getMetamodel().entity(type).getSingularAttribute(field).getJavaType();
-                    if(pair.get(0).equals("searchField")){
-                        if(fieldType!=String.class)throw bad();
-                        // locate performs literal substring matching without LIKE wildcards.
-                        where.add(cb.gt(cb.locate(root.get(field),value),0));
-                    }else where.add(cb.equal(root.get(field),fieldValue(value,fieldType,m.form().path(field))));
-                }
-            }
-            var order=direction.equals("desc")?cb.desc(root.get(sort)):cb.asc(root.get(sort));
-            query.select(root).where(where.toArray(Predicate[]::new)).orderBy(sort.equals(b.key())?new jakarta.persistence.criteria.Order[]{order}:new jakarta.persistence.criteria.Order[]{order,cb.asc(root.get(b.key()))});
-            var q=em.createQuery(query).setFirstResult(integer(req.getParameter("offset"),0,Integer.MAX_VALUE));
-            int limit=integer(req.getParameter("limit"),-1,100);
+            boolean metadata="1".equals(req.getParameter("meta"));
+            int offset=integer(req.getParameter("offset"),0,Integer.MAX_VALUE);
+            int limit=integer(req.getParameter("limit"),metadata?25:-1,100);
             if(limit==0)throw bad();
+            String sort=req.getParameter("sort");if(sort==null)sort=b.key();
+            if(!sort.equals(b.key())&&!m.fields().contains(sort))throw bad();
+            String order=req.getParameter("order");if(order==null)order=req.getParameter("direction");if(order==null)order="asc";
+            if(!List.of("asc","desc").contains(order))throw bad();
+            var ordering=order.equals("asc")?cb.asc(root.get(sort)):cb.desc(root.get(sort));
+            query.select(root).where(predicates(cb,root,m,scope,req).toArray(Predicate[]::new))
+                .orderBy(sort.equals(b.key())?List.of(ordering):List.of(ordering,cb.asc(root.get(b.key()))));
+            var q=em.createQuery(query).setFirstResult(offset);
             if(limit>0)q.setMaxResults(limit);
-            return q.getResultList().stream().map(item->{
+            var rows=q.getResultList().stream().map(item->{
                 BeanWrapper props=PropertyAccessorFactory.forBeanPropertyAccess(item);
                 return Map.of("id",String.valueOf(props.getPropertyValue(b.key())),"values",m.fields().stream()
                     .map(f->Objects.toString(props.getPropertyValue(f),"")).toList());
             }).toList();
+            if(!metadata)return rows;
+            CriteriaQuery<Long> count=cb.createQuery(Long.class);Root<T> countRoot=count.from(type);
+            long total=em.createQuery(count.select(cb.count(countRoot))
+                .where(predicates(cb,countRoot,m,scope,req).toArray(Predicate[]::new))).getSingleResult();
+            return Map.of("rows",rows,"total",total,"offset",offset,"limit",limit);
         }
+        List<Predicate> where=new ArrayList<>();if(scope!=null)where.add(cb.equal(root.get(b.tenantField()),scope));
         if(body==null)throw bad();
         T entity;
         if(method.equals("POST"))entity=org.springframework.beans.BeanUtils.instantiateClass(type);
@@ -136,7 +158,12 @@ public final class HibernateCrud implements PanelController.Data {
             entity=em.createQuery(query).getResultStream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         }
         BeanWrapper props=PropertyAccessorFactory.forBeanPropertyAccess(entity);
-        if(method.equals("DELETE")){em.remove(entity);return body.get("id").asText();}
+        if(method.equals("DELETE")){
+            em.remove(entity);
+            String id=body.get("id").asText();
+            audit.record(new AuditEvent(1,Instant.now(),req.getUserPrincipal().getName(),scope,resource,"delete",id));
+            return id;
+        }
         var values=body.path("values");
         if(!values.isArray()||values.size()!=m.fields().size())throw bad();
         for(int i=0;i<values.size();i++){
@@ -147,6 +174,9 @@ public final class HibernateCrud implements PanelController.Data {
         if(scope!=null)props.setPropertyValue(b.tenantField(),scope);
         if(method.equals("POST"))em.persist(entity);
         em.flush();
-        return String.valueOf(props.getPropertyValue(b.key()));
+        String id=String.valueOf(props.getPropertyValue(b.key()));
+        audit.record(new AuditEvent(1,Instant.now(),req.getUserPrincipal().getName(),scope,resource,
+            method.equals("POST")?"create":"update",id));
+        return id;
     }
 }

@@ -20,6 +20,8 @@ export function Icon({ name, fallback = null, ...props }) {
 export function AdminPanel({
   brand,
   theme = "light",
+  locale = "en-US",
+  messages = {},
   tokens = {},
   icons = {},
   classes = {},
@@ -43,10 +45,12 @@ export function AdminPanel({
   }, [menu]);
   return (
     <Config.Provider
-      value={{ brand, theme, tokens, icons, classes, closeMenu }}
+      value={{ brand, theme, locale, messages, t: (key, fallback) => typeof messages[key] === "string" ? messages[key] : fallback, tokens, icons, classes, closeMenu }}
     >
       <div
         {...props}
+        lang={locale}
+        dir={props.dir??(/^(ar|fa|he|ur)(-|$)/i.test(locale)?"rtl":"ltr")}
         data-panelkit=""
         className={cx(
           "pk app",
@@ -598,7 +602,9 @@ export function Spark({ data, color = "var(--accent)" }) {
       </defs>
       <path d={path + "V42H0Z"} fill={"url(#spark" + i + ")"} />
       <path
+        className="pk-spark-line"
         d={path}
+        pathLength="1"
         fill="none"
         stroke={color}
         strokeWidth="2.4"
@@ -719,6 +725,7 @@ export function Chart({
           )}
           {compare && (
             <path
+              className="pk-chart-prior"
               d={curve(prior, 640, 200, cap)}
               fill="none"
               stroke="var(--prior,#b9bfd2)"
@@ -731,7 +738,9 @@ export function Chart({
               const w = 420 / days;
               return (
                 <rect
-                  key={i}
+                  key={i + ":" + v}
+                  className="pk-chart-bar"
+                  style={{ animationDelay: Math.min(i * 24, 300) + "ms" }}
                   x={(640 * i) / Math.max(days - 1, 1) - w / 2}
                   y={200 * (1 - v / cap)}
                   width={w}
@@ -743,7 +752,9 @@ export function Chart({
             })
           ) : (
             <path
+              className="pk-chart-line"
               d={path}
+              pathLength="1"
               fill="none"
               stroke="var(--accent)"
               strokeWidth="3"
@@ -848,6 +859,7 @@ export function DonutChart({
               n > 0 && (
                 <circle
                   key={o.name}
+                  className="pk-donut-segment"
                   cx="80"
                   cy="80"
                   r="68"

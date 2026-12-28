@@ -7,7 +7,11 @@ import * as SDK from "@panelkiit/react";
 import assert from "node:assert/strict";
 const out = "../../docs/";
 const text = (f) => read(f, "utf8").replaceAll("\r\n", "\n");
-assert.deepEqual(catalog.map((c) => c.name).sort(), Object.keys(SDK).sort());
+// Utility helpers and the React-only CSV picker do not have native Java/.NET component previews.
+const sharedPreviewExports = Object.keys(SDK).filter((name) =>
+  !["resilientProvider","connectInvalidation","createDataProvider", "createGraphQLProvider", "createRelationshipProvider", "withQueryCache", "subscribeToEvents", "parseCsv", "serializeCsv", "CsvImportButton", "AuditLog"].includes(name),
+);
+assert.deepEqual(catalog.map((c) => c.name).sort(), sharedPreviewExports.sort());
 const imports =
   'import React, { useState } from "react";\nimport * as UI from "@panelkiit/react";\n';
 const entries = [];
@@ -57,6 +61,10 @@ const entry =
 await build({
   stdin: { contents: entry, loader: "jsx", resolveDir: process.cwd() },
   bundle: true,
+  alias: {
+    react: "./node_modules/react",
+    "react-dom": "./node_modules/react-dom",
+  },
   tsconfigRaw: { compilerOptions: { jsx: "react-jsx", target: "ES2022" } },
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },

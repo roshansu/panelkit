@@ -96,7 +96,14 @@ const paths={
  add:'M12 5v14M5 12h14',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',trash:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7',
  download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',columns:'M3 4h18v16H3zM9 4v16M15 4v16',
  filter:'M3 5h18l-7 8v6l-4 2v-8z',list:'M4 6h16M4 12h16M4 18h16'}
-function el(parent,tag,text=''){const x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
+const language=cfg.theme?.locale||'en-US',pkMessages=cfg.theme?.messages||{};
+const translate=value=>Object.hasOwn(pkMessages,value)?pkMessages[value]:value;
+document.documentElement.lang=language;
+document.documentElement.dir=cfg.theme?.dir||(/^(ar|fa|he|ur)(-|$)/i.test(language)?'rtl':'ltr');
+for(const control of document.querySelectorAll('button,small'))if(!control.children.length)control.textContent=translate(control.textContent);
+if(cfg.theme?.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches)
+ document.head.append(Object.assign(document.createElement('style'),{textContent:'*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}'}));
+function el(parent,tag,text=''){const x=document.createElement(tag);x.textContent=['button','label','th','h2','h3'].includes(tag)?translate(text):text;parent.append(x);return x}
 function icon(parent,name){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
  if(!Object.hasOwn(paths,name)&&!cfg.theme?.paths?.[name]){parent.prepend(document.createTextNode(name+' '));return}
@@ -105,7 +112,7 @@ function icon(parent,name){
 }
 const defaults={brand:'PanelKit',mode:'light',accent:'#5146cd',radius:12,logo:'grid',density:'Comfortable',icons:{}}
 let theme={...defaults,...cfg.theme},index=0,page=0,sort=-1,dir=1,hidden=[],filtered=[],busy=false
-const role=cfg.role||'admin',model=()=>cfg.models?.[resource().name]||{},spec=f=>model().form?.[f]||{}
+const role=cfg.role||'admin',model=()=>cfg.models?.[resource().name]||{},spec=f=>model().form?.[f]||{},fieldVisible=(f,view)=>{const d=spec(f),op=view==='list'||view==='detail'?'read':view==='create'?'create':view==='edit'?'update':view==='filter'?'filter':null,allowed=op&&d.access?.[op];return d.views?.[view]!==false&&(!Array.isArray(allowed)||allowed.includes(role))}
 const resources=cfg.resources.filter(r=>!cfg.models?.[r.name]?.roles?.length||cfg.models[r.name].roles.includes(role)),resource=()=>resources[index],search=$('input'),filter=$('#filter'),dialog=$('dialog'),form=$('form')
 const names=['Ava Stone','Noah Reed','Maya Chen','Arjun Rao','Ella Brooks','Leo Park','Sofia Vega','Jules Martin','Zara Khan','Theo Cole','Nina Patel','Alex Kim']
 const rows=resources.map(r=>live?[]:names.map((name,i)=>({id:String(i),values:r.fields.map(f=>({
@@ -124,23 +131,29 @@ function style(){
  $('#brand').textContent=theme.brand;$('.logo').replaceChildren();icon($('.logo'),theme.logo)
  $('#mode').replaceChildren();icon($('#mode'),theme.mode==='dark'?'sun':'moon')
  $('nav').replaceChildren()
- resources.forEach((r,i)=>{const btn=el($('nav'),'button',r.name);icon(btn,theme.icons?.[r.name]||'box');if(index===i)btn.className='active';btn.onclick=()=>{if(!busy){index=i;hidden=[];sort=-1;search.value='';filter.replaceChildren();load()}}})
+ resources.forEach((r,i)=>{const btn=el($('nav'),'button',translate(r.name));icon(btn,theme.icons?.[r.name]||'box');if(index===i)btn.className='active';btn.onclick=()=>{if(!busy){if($('main').hidden)pkSlots.navigate(null);index=i;hidden=[];sort=-1;search.value='';filter.replaceChildren();load()}}})
+ pkSlots.nav()
  document.title=resource().name+' · '+theme.brand
 }
 /*__STUDIO__*/
+/*__EXTENSIONS__*/
 function render(){
+ if(!$("main").hidden)pkSlots.dispose()
  style()
  const {name,fields}=resource(),data=rows[index],key=Math.max(0,fields.findLastIndex(f=>!['file','image','richtext','repeater'].includes(spec(f).type))),old=filter.value
- $('h1').textContent=name;$('#crumb').textContent='Workspace  /  '+name
+ $('h1').textContent=translate(name);$('#crumb').textContent='Workspace  /  '+name
  $('#subtitle').textContent=live?'Connected · '+cfg.database:'Local preview · '+cfg.framework
  $('#note').textContent=live?'Edits are written to the connected database.':'Sample records only. Reload to reset edits.'
- filter.replaceChildren(new Option('All · '+fields[key],''))
- for(const v of new Set(data.map(r=>r.values[key])))filter.add(new Option(v,v))
+ const filterKey=fields.findLastIndex(f=>fieldVisible(f,'filter')&&!['file','image','richtext','repeater'].includes(spec(f).type))
+ filter.hidden=filterKey<0
+ filter.replaceChildren(new Option(filterKey<0?'No filters':'All · '+fields[filterKey],''))
+ if(filterKey>=0)for(const v of new Set(data.map(r=>r.values[filterKey])))filter.add(new Option(v,v))
  filter.value=old
- filtered=data.filter(r=>(!filter.value||r.values[key]===filter.value)&&searchable(r,resource()).includes(search.value.toLowerCase()))
+ filtered=data.filter(r=>(filterKey<0||!filter.value||r.values[filterKey]===filter.value)&&searchable(r,resource()).includes(search.value.toLowerCase()))
  if(sort>=0)filtered.sort((a,b)=>dir*a.values[sort].localeCompare(b.values[sort],undefined,{numeric:true}))
  $('.stats').replaceChildren()
- for(const [label,count,img] of [['Total records',data.length,theme.icons?.[name]||'box'],['Matching',filtered.length,'filter'],['Visible fields',fields.length-hidden.length,'columns']]){
+ const visibleFields=fields.filter(f=>fieldVisible(f,'list'))
+ for(const [label,count,img] of [['Total records',data.length,theme.icons?.[name]||'box'],['Matching',filtered.length,'filter'],['Visible fields',visibleFields.filter(f=>!hidden.includes(fields.indexOf(f))).length,'columns']]){
  const card=el($('.stats'),'div');card.className='stat';const tile=el(card,'div');tile.className='tile';icon(tile,img)
  const title=el(card,'div');el(title,'p',label);el(title,'strong',count)
  }
@@ -149,22 +162,22 @@ function render(){
  $('#crumb').textContent='Workspace  /  '+name+'  ·  '+role+(editable?'':'  ·  Read only')
  if(!editable)$('#note').textContent='Read-only access'
  const widgets=$('#insights');widgets.replaceChildren()
- const group=fields.find(f=>spec(f).options?.length||/status|category/i.test(f))||fields[key]
+ const group=visibleFields.find(f=>spec(f).options?.length||/status|category/i.test(f))||visibleFields[0]
  const counts=new Map()
  for(const row of filtered){const value=row.values[fields.indexOf(group)]||'Unspecified';counts.set(value,(counts.get(value)||0)+1)}
- const card=el(widgets,'article');el(card,'h3','By '+group)
+ const card=el(widgets,'article');if(group)el(card,'h3','By '+group)
  for(const [label,count] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,4)){
  const line=el(card,'div');line.className='metric';el(line,'span',label)
  const track=el(line,'div');track.className='track';el(track,'i').style.width=(100*count/filtered.length)+'%';el(line,'b',count)
  }
  if(!counts.size)el(card,'p','No matching records')
- const summary=el(widgets,'article'),number=fields.findIndex(f=>spec(f).type==='number'&&!spec(f).reference)
+ const summary=el(widgets,'article'),number=fields.findIndex(f=>fieldVisible(f,'list')&&spec(f).type==='number'&&!spec(f).reference)
  if(number>=0){el(summary,'h3','Total · '+fields[number]);el(summary,'h2',filtered.reduce((sum,r)=>sum+(Number(r.values[number])||0),0).toLocaleString());el(summary,'p','Across matching records')}
- else{el(summary,'h3','Field completeness');const total=filtered.length*fields.length,filled=filtered.reduce((n,r)=>n+r.values.filter(Boolean).length,0);el(summary,'h2',total?Math.round(100*filled/total)+'%':'—');el(summary,'p',filled+' of '+total+' values filled')}
- if(model().designed)widgets.replaceChildren();customWidgets(widgets,fields);toolsForRows(editable);const table=$('table');table.replaceChildren()
+ else{el(summary,'h3','Field completeness');const total=filtered.length*visibleFields.length,filled=filtered.reduce((n,r)=>n+visibleFields.reduce((count,f)=>count+(r.values[fields.indexOf(f)]?1:0),0),0);el(summary,'h2',total?Math.round(100*filled/total)+'%':'—');el(summary,'p',filled+' of '+total+' values filled')}
+ if(model().designed)widgets.replaceChildren();customWidgets(widgets,visibleFields);toolsForRows(editable);const table=$('table');table.replaceChildren()
  const h=table.insertRow()
- fields.forEach((f,i)=>{if(!hidden.includes(i)){
- const btn=el(el(h,'th'),'button',f+(sort===i?(dir===1?' ↑':' ↓'):''))
+ fields.forEach((f,i)=>{if(fieldVisible(f,'list')&&!hidden.includes(i)){
+ const btn=el(el(h,'th'),'button',translate(f)+(sort===i?(dir===1?' ↑':' ↓'):''))
  btn.onclick=()=>{dir=sort===i?-dir:1;sort=i;reset()}
  }})
  el(h,'th',editable?'Actions':'')
@@ -173,7 +186,7 @@ function render(){
  for(const rec of filtered.slice(page*7,page*7+7)){
  const tr=table.insertRow()
  rec.values.forEach((v,i)=>{
- if(hidden.includes(i))return
+ if(!fieldVisible(fields[i],'list')||hidden.includes(i))return
  const td=tr.insertCell()
  if(editable&&tr.cells.length===1){const box=el(td,'input');box.type='checkbox';box.setAttribute('aria-label','Select row');box.checked=selected.has(rec.id);box.onchange=()=>{if(box.checked)selected.add(rec.id);else selected.delete(rec.id);toolsForRows(editable)}}
  if(['file','image'].includes(spec(fields[i]).type)){attachment(td,v,spec(fields[i]).type);return}
@@ -183,10 +196,12 @@ function render(){
  else td.append(v)
  })
  const actions=tr.insertCell()
+ if(pkSlots.mount('rowActions',actions,{record:rec,role,edit,details}))continue
+ button(actions,'View',()=>details(rec))
  if(incoming().length)button(actions,'Related',()=>relationships(rec))
  if(!editable)continue
  for(const pack of hooksFor("action"))button(actions,pack.action,()=>pluginAction(pack,rec))
- for(const a of model().actions||[])button(actions,a.label,()=>batch([rec],a))
+ for(const a of model().actions||[])button(actions,a.label,()=>pkSlots.invoke(a,rec))
  for(const [label,img,fn] of [['Edit','edit',()=>edit(rec)],['Delete','trash',()=>{if(confirm('Delete '+rec.values[0]+'?'))save('DELETE',{id:rec.id})}]]){
  if(label==="Delete"&&role!=="admin")continue;const btn=el(actions,'button');btn.title=label;btn.setAttribute('aria-label',label);icon(btn,img);btn.onclick=fn
  }
@@ -228,7 +243,7 @@ async function save(method,rec){
  dialog.close();notice(resource().name+' · '+({POST:'Created',PUT:'Updated',DELETE:'Deleted'}[method]));search.value='';filter.value='';await load()
  }catch(e){(dialog.open?$('dialog [role=alert]'):$('#error')).textContent=e.message}finally{busy=false}
 }
-function start(title){form.noValidate=false;form.replaceChildren();el(form,'h2',title)}
+function start(title){form.noValidate=false;form.replaceChildren();const heading=el(form,'h2',title);heading.id='pk-dialog-title';dialog.setAttribute('aria-labelledby',heading.id)}
 function input(label,value,type='text'){
  const l=el(form,'label',label),x=el(l,Array.isArray(type)?'select':'input')
  if(Array.isArray(type))for(const v of type)x.add(new Option(v,v))
@@ -252,7 +267,11 @@ async function edit(rec,defaults={}){
  const def=spec(f),type=def.type||(f.toLowerCase()==='email'?'email':'text')
  const value=rec?.values[i]??defaults[f]??''
  let x
- if(['file','image','repeater'].includes(type))x=special(f,type,value)
+ if(fieldVisible(f,rec?'edit':'create')&&pkSlots.has('field:'+resource().name+'.'+f)){
+ const group=el(form,'div');group.className='special';el(group,'strong',def.label||f)
+ x=el(group,'input');x.type='hidden';x.value=value
+ pkSlots.mount('field:'+resource().name+'.'+f,el(group,'div'),{value,record:rec,role,setValue:v=>x.value=String(v)})
+ }else if(['file','image','repeater'].includes(type))x=special(f,type,value)
  else if(type==='richtext')x=rich(f,value)
  else if(def.reference){
  const j=resources.findIndex(r=>r.name===def.reference)
@@ -273,8 +292,16 @@ async function edit(rec,defaults={}){
  if(label.firstChild?.nodeType===3)label.firstChild.textContent=def.label}
  inputs.push(x)
  }
- wizard(inputs,()=>save(rec?'PUT':'POST',{id:rec?.id,values:inputs.map(x=>x.value.trim())}))
+ wizard(inputs,()=>save(rec?'PUT':'POST',{id:rec?.id,values:inputs.map(x=>x.value.trim())}),rec?'edit':'create')
  }catch(e){$('#error').textContent=e.message}finally{busy=false}
+}
+function details(rec){
+ start('Record details')
+ if(pkSlots.mount('details',el(form,'div'),{record:rec,role}))return show('Close',()=>dialog.close())
+ for(const [i,field] of resource().fields.entries())if(fieldVisible(field,'detail')){
+   const group=el(form,'div');el(group,'strong',spec(field).label||field);el(group,'p',rec.values[i]??'')
+ }
+ show('Close',()=>dialog.close())
 }
 function download(name,data){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
@@ -303,6 +330,6 @@ $('#add').onclick=()=>edit()
 $('#next').onclick=()=>{if(live&&!full)return load(serverPage+1);page++;render()};$('#prev').onclick=()=>{if(live&&!full)return load(serverPage-1);page--;render()}
 search.oninput=filter.onchange=reset
 for(const [id,img] of [['theme','sliders'],['add','add'],['columns','columns'],['export','download']])icon($('#'+id),img)
-if(resources.length)load();else document.body.textContent='No resources available to this role.'
-</script></html>
+if(resources.length){load()}else document.body.textContent='No resources available to this role.'
+</script><!--PK_APP--></html>
 

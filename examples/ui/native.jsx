@@ -155,8 +155,6 @@ function Node({ node }) {
         <UI.Card>
           <UI.Table
             stacked={p.stacked}
-            exportable={p.exportable}
-            viewKey={p.viewKey}
             rows={p.rows ?? []}
             rowKey={(r) => r[p.rowKey ?? "id"]}
             columns={p.columns ?? Object.keys(p.rows?.[0] ?? {})}

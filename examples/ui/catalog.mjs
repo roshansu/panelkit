@@ -15,8 +15,6 @@ add(
   "Search, sort and select products. Switch to phone preview to see labeled rows, then turn off Stacked to compare the compact table.",
   {
     stacked: true,
-    exportable: true,
-    rememberView: false,
     pageSize: [3, 2, 5],
     searchable: true,
     sortable: true,
@@ -29,7 +27,7 @@ const [message,setMessage]=useState("")
 //view
 <UI.Card>
 <style>{"@media(max-width:450px){.sample table :is(td,th){padding:10px 4px;font-size:12px}.sample .filters input{width:100%}.sample table .pill{font-size:10px;padding:3px 6px}.sample td b{font-size:12px}.sample .filters{gap:6px}}"}</style>
-<UI.Table rows={rows} stacked={p.stacked} exportable={p.exportable} viewKey={p.rememberView?"demo.products":undefined} searchable={p.searchable} sortable={p.sortable} paginated pageSize={p.pageSize}
+<UI.Table rows={rows} stacked={p.stacked} searchable={p.searchable} sortable={p.sortable} paginated pageSize={p.pageSize}
  filters={p.filters?[{key:"status",label:"All statuses",options:["Active","Draft"]}]:[]}
  bulkActions={p.bulkActions?[{label:"Select",run:items=>setMessage(items.map(r=>r.name).join(", "))}]:[]}
  columns={[
@@ -50,6 +48,21 @@ const [page,setPage]=useState(0)
 //view
 <UI.Widget>{rows.slice(page*p.pageSize,(page+1)*p.pageSize).map(r=><p key={r.id}>{r.name}</p>)}
 <UI.Pagination compact={p.compact} page={page} total={rows.length} size={p.pageSize} onChange={setPage}/></UI.Widget>`,
+);
+add(
+  "RelationshipManager",
+  "Manage related order items with separate attach, create, edit and detach callbacks. Search and paging changes stay in the query state.",
+  { pageSize: [2, 1, 3], allowAttach: true, allowCreate: true, allowDetach: true },
+  `
+const [items,setItems]=useState([{id:1,name:"Notebook",quantity:2},{id:2,name:"Pencil set",quantity:1},{id:3,name:"Canvas tote",quantity:1}])
+const [query,setQuery]=useState({search:"",filters:{},sort:null,page:0,pageSize:p.pageSize})
+const [message,setMessage]=useState("")
+const matched=items.filter(item=>item.name.toLowerCase().includes(query.search.toLowerCase()))
+const ordered=query.sort?[...matched].sort((a,b)=>String(a[query.sort.field]).localeCompare(String(b[query.sort.field]),undefined,{numeric:true})*(query.sort.order==="asc"?1:-1)):matched
+const pageRows=ordered.slice(query.page*query.pageSize,(query.page+1)*query.pageSize)
+//view
+<UI.RelationshipManager title="Items · Order #1042" rows={pageRows} columns={[{key:"name",label:"Item"},{key:"quantity",label:"Quantity"}]} total={matched.length} page={query.page} pageSize={query.pageSize} onQueryChange={setQuery} onAttach={p.allowAttach?()=>setMessage("Choose an existing product to attach."):undefined} onCreate={p.allowCreate?()=>setItems(old=>[...old,{id:Date.now(),name:"New item",quantity:1}]):undefined} onEdit={item=>setMessage("Edit "+item.name)} onDetach={p.allowDetach?item=>setItems(old=>old.filter(row=>row.id!==item.id)):undefined}/>
+{message&&<p role="status">{message}</p>}`,
 );
 add(
   "VirtualList",
@@ -380,6 +393,80 @@ function upload(files){
 }
 //view
 <UI.Widget><style>{".sample input[type=file]{display:block;width:100%;max-width:100%;margin:10px 0}.sample .pk-gallery article{grid-template-columns:minmax(0,1fr)}"}</style><p>PNG, JPEG or WebP under 5 MB</p><UI.MediaManager items={items} onUpload={p.allowUpload?upload:undefined} onRemove={p.allowRemove?item=>{set(items.filter(x=>x!==item));pick("")}:undefined} onSelect={item=>pick(item.name)}/><output>{selected}</output></UI.Widget>`,
+);
+group = "Commerce UI";
+add(
+  "StoreBrand",
+  "Show a compact store mark, brand name and optional workspace caption.",
+  { brand: "Orbit Supply", caption: "Commerce workspace", mark: "◇" },
+  `<UI.Widget><UI.StoreBrand brand={p.brand} caption={p.caption} mark={p.mark}/></UI.Widget>`,
+);
+add(
+  "ProductImage",
+  "Display a product photo with a safe fallback when the image is missing or unavailable.",
+  { alt: "Blue ceramic mug", ratio: ["1 / 1", "4 / 3", "3 / 2"], fit: ["cover", "contain"] },
+  `<UI.Widget><UI.ProductImage alt={p.alt} aspectRatio={p.ratio} fit={p.fit} src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='140'%3E%3Crect width='180' height='140' rx='16' fill='%23edf2ff'/%3E%3Cpath d='M55 37h60v52a21 21 0 0 1-21 21H76a21 21 0 0 1-21-21z' fill='%235b66d6'/%3E%3Cpath d='M115 50h8a15 15 0 0 1 0 30h-8' fill='none' stroke='%235b66d6' stroke-width='9'/%3E%3C/svg%3E" style={{width:"min(100%,260px)"}}/></UI.Widget>`,
+);
+add(
+  "Money",
+  "Format an amount with locale-aware currency placement and optional compact notation.",
+  { value: [24580, 49.95, 1200000], currency: ["USD", "EUR", "INR"], locale: ["en-US", "de-DE", "en-IN"], compact: false },
+  `<UI.Widget><h2>Revenue</h2><UI.Money value={p.value} currency={p.currency} locale={p.locale} compact={p.compact} style={{fontSize:32,fontWeight:700}}/></UI.Widget>`,
+);
+add(
+  "StatusBadge",
+  "Use familiar commerce status colors or override the inferred tone.",
+  { value: ["In stock", "Pending", "Shipped", "Refunded"], tone: ["auto", "success", "warning", "danger", "neutral"] },
+  `<UI.Widget><div className="pk-row"><UI.StatusBadge value={p.value} tone={p.tone==="auto"?undefined:p.tone}/><span>Order #1042</span></div></UI.Widget>`,
+);
+add(
+  "PeriodSelector",
+  "Offer a compact accessible reporting-period control with custom options.",
+  { value: ["30", "7", "14"], label: "Reporting period", showIcon: true },
+  `<UI.Widget><UI.PeriodSelector value={p.value} label={p.label} icon={p.showIcon?"◷":undefined} onChange={()=>{}} options={[{value:"7",label:"Last 7 days"},{value:"14",label:"Last 14 days"},{value:"30",label:"Last 30 days"}]}/></UI.Widget>`,
+);
+add(
+  "SelectionToolbar",
+  "Place bulk actions beside a selected-row count and a clear-selection control.",
+  { count: [3, 1, 12], showArchive: true },
+  `
+const [message,set]=useState("")
+//view
+<UI.Widget><UI.SelectionToolbar count={p.count} actions={[{label:"Export selected",tone:"primary",run:()=>set("Export queued")},...(p.showArchive?[{label:"Archive",run:()=>set("Archive queued")}]:[])]} onClear={()=>set("Selection cleared")}/><output>{message}</output></UI.Widget>`,
+);
+add(
+  "CsvExportButton",
+  "Export visible rows in the browser with spreadsheet-safe cell escaping.",
+  { filename: "products", label: "Export products", rowCount: [3, 1, 5] },
+  `<UI.Widget><UI.CsvExportButton rows={rows.slice(0,p.rowCount)} columns={[{key:"name",label:"Product"},{key:"price",label:"Price",value:r=>"$"+r.price},{key:"status",label:"Status"}]} filename={p.filename} label={p.label}/><p>Exports the selected sample rows only.</p></UI.Widget>`,
+);
+add(
+  "CommandPalette",
+  "Search quick links and commands with arrow keys and Enter.",
+  { title: "Quick search", placeholder: "Search store…", showDescription: true },
+  `
+const [open,set]=useState(false)
+const [selected,choose]=useState("")
+//view
+<><UI.Button className="primary" onClick={()=>set(true)}>Open quick search</UI.Button>{selected&&<p>Selected: {selected}</p>}<UI.CommandPalette open={open} title={p.title} placeholder={p.placeholder} onClose={()=>set(false)} onSelect={item=>choose(item.label)} items={[{id:"orders",label:"Orders",description:p.showDescription?"Review recent sales":undefined,group:"Commerce",keywords:"sales payments"},{id:"products",label:"Products",description:p.showDescription?"Manage catalog and stock":undefined,group:"Commerce",keywords:"inventory sku"},{id:"customers",label:"Customers",group:"People"}]}/></>`,
+);
+add(
+  "SignInPanel",
+  "Compose an accessible pending-aware sign-in screen. This preview uses a local callback and sends no credentials.",
+  { brand: "Orbit Supply", title: "Sign in to your store", description: true },
+  `
+const [message,set]=useState("")
+//view
+<><UI.SignInPanel brand={p.brand} title={p.title} description={p.description?"Authentication is handled by your application backend.":undefined} onSubmit={async ({username})=>{await new Promise(resolve=>setTimeout(resolve,180));set("Local callback received for "+username)}}/><output>{message}</output></>`,
+);
+add(
+  "AdminLoginPage",
+  "Show a complete responsive admin sign-in page with customizable branding and async form states.",
+  { brand: "Orbit Supply", title: "Sign in to your account", showRemember: true, showForgot: true },
+  `
+const [message,set]=useState("")
+//view
+<><UI.AdminLoginPage brand={p.brand} theme={p.theme} tokens={tokens} title={p.title} rememberLabel={p.showRemember?"Remember me":undefined} onForgotPassword={p.showForgot?()=>set("Password recovery is handled by your application."):undefined} onSubmit={async ({username})=>{await new Promise(resolve=>setTimeout(resolve,180));set("Local sign-in callback received for "+username)}}/><output>{message}</output></>`,
 );
 group = "Hooks";
 add(

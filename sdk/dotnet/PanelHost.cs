@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Collections.Generic;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -15,7 +16,12 @@ using Microsoft.AspNetCore.Routing;
 namespace PanelKit;
 
 public sealed record BackendAction(string Resource, string Key, string Label,
-    Func<HttpContext,string,Task> Run, bool Editors=false);
+    Func<HttpContext,string,Task> Run, bool Editors=false,
+    Func<HttpContext,string,Task> Before=null, Func<HttpContext,string,Task> After=null,
+    Func<HttpContext,string,Task<bool>> Authorize=null,
+    Func<HttpContext,string,Exception,Task> OnError=null,
+    Func<HttpContext,string[],Func<Task>,Task> Transaction=null,
+    string Scope="record");
 
 public sealed class PanelHost {
     private readonly string origin;
@@ -24,6 +30,8 @@ public sealed class PanelHost {
     private readonly Dictionary<string,BackendAction[]> plugins=new();
     private readonly object gate=new();
     private readonly string template;
+    private Func<AuditEvent,CancellationToken,Task> audit;
+    private Func<HttpContext,string,string,string,string,JsonElement?,Task<bool>> fieldAccess = (_,_,_,_,_,_) => Task.FromResult(true);
     public PanelHost(Panel panel,string origin,Func<HttpContext,string,JsonElement?,Task<object>> handle){
         var uri=new Uri(origin);
         if(uri.Scheme!="https"||uri.GetLeftPart(UriPartial.Authority)!=origin||uri.UserInfo!="")
@@ -31,11 +39,19 @@ public sealed class PanelHost {
         this.origin=origin;
         this.handle=handle??throw new ArgumentNullException(nameof(handle));
         config=JsonNode.Parse(panel.Json()).AsObject();
+        audit=(eventData,_)=>{Console.WriteLine(JsonSerializer.Serialize(eventData));return Task.CompletedTask;};
         using var reader=new StreamReader(typeof(PanelHost).Assembly.GetManifestResourceStream("PanelKit.html"));
         template=reader.ReadToEnd();
     }
+    private string extensionScript="";
+    public PanelHost ExtensionScript(string path){
+        if(path.StartsWith("//")||!System.Text.RegularExpressions.Regex.IsMatch(path,@"^/[a-zA-Z0-9_/-]+[.]js\z"))throw new ArgumentException();
+        extensionScript=path;return this;
+    }
     private bool connected;
     public PanelHost Connected(){connected=true; return this;}
+    public PanelHost Audit(Func<AuditEvent,CancellationToken,Task> sink){audit=sink??throw new ArgumentNullException(nameof(sink));return this;}
+    public PanelHost FieldAccess(Func<HttpContext,string,string,string,string,JsonElement?,Task<bool>> policy){fieldAccess=policy??throw new ArgumentNullException(nameof(policy));return this;}
     public PanelHost Layout(string json){
         var models=JsonNode.Parse(json)["models"];
         foreach(var (name,m) in config["models"].AsObject()){
@@ -53,7 +69,7 @@ public sealed class PanelHost {
         lock(gate){
             var ids=new HashSet<string>();
             bool valid(string key)=>System.Text.RegularExpressions.Regex.IsMatch(key,@"^[A-Za-z][A-Za-z0-9]{0,47}\z");
-            if(!valid(name)||actions.Any(a=>!valid(a.Key)||a.Run==null||config["models"][a.Resource]==null||!ids.Add(a.Resource+"/"+a.Key)))
+            if(!valid(name)||actions.Any(a=>!valid(a.Key)||a.Run==null||config["models"][a.Resource]==null||!new[]{"record","resource"}.Contains(a.Scope)||!ids.Add(a.Resource+"/"+a.Key)))
                 throw new ArgumentException("Invalid plugin");
             plugins.Add(name,actions.ToArray());
         }
@@ -130,6 +146,17 @@ public sealed class PanelHost {
         if(role==null){res.StatusCode=403;return;}
         bool visible(JsonNode m)=>m!=null&&(m["roles"] is not JsonArray roles||roles.Count==0||roles.Any(v=>v.ToString()==role));
         bool editable(JsonNode m)=>role!="viewer"&&(m["key"]==null||(m["writable"]?.GetValue<bool>()==true&&config["database"].ToString()!="mongodb"));
+        bool permitted(JsonNode m,string operation){
+            if(m?["permissions"]?[operation] is JsonArray allowed)return allowed.Any(v=>v?.ToString()==role);
+            if(operation=="read")return visible(m);
+            if(operation=="delete")return role=="admin"&&editable(m);
+            return editable(m);
+        }
+        async Task<bool> FieldAllowed(string name,string field,string operation,string recordId,JsonElement? values){
+            var roles=config["models"]?[name]?["form"]?[field]?["access"]?[operation] as JsonArray;
+            if(roles!=null&&!roles.Any(item=>item?.ToString()==role))return false;
+            return await fieldAccess(ctx,name,field,operation,recordId,values);
+        }
         if(req.Path.Value?.TrimEnd('/').Equals("/admin/inbox",StringComparison.OrdinalIgnoreCase)==true){
             await InboxRequest(ctx);return;
         }
@@ -141,9 +168,14 @@ public sealed class PanelHost {
             var resources=page["resources"].AsArray();
             foreach(var r in resources.ToArray()){
                 var name=r["name"].ToString();var model=models[name];
-                if(!visible(model)){models.Remove(name);resources.Remove(r);continue;}
-                if(editable(model))foreach(var entry in Actions(name,role))
-                    model["actions"].AsArray().Add(new JsonObject{["callback"]=entry.Key,["label"]=entry.Value.Label});
+                if(!visible(model)||!permitted(model,"read")){models.Remove(name);resources.Remove(r);continue;}
+                model["resourceActions"]=new JsonArray();
+                if(permitted(model,"update"))foreach(var entry in Actions(name,role)){
+                    var item=new JsonObject{["callback"]=entry.Key,["label"]=entry.Value.Label};
+                    if(entry.Value.Scope=="resource")model["resourceActions"].AsArray().Add(item);
+                    else model["actions"].AsArray().Add(item);
+                }
+                else model["actions"]!.AsArray().Clear();
             }
             if(connected){
                 res.ContentType="text/html; charset=utf-8";
@@ -154,10 +186,11 @@ public sealed class PanelHost {
             var nonce=Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
             res.Headers["Content-Security-Policy"]=$"default-src 'none'; worker-src blob:; script-src 'wasm-unsafe-eval' 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'";
             res.ContentType="text/html; charset=utf-8";
-            await res.WriteAsync(template.Replace("__NONCE__",nonce).Replace("__PANEL__",Convert.ToBase64String(Encoding.UTF8.GetBytes(page.ToJsonString()))));return;
+            await res.WriteAsync(template.Replace("<!--PK_APP-->",extensionScript==""?"":"<script nonce='"+nonce+"' src='"+extensionScript+"'></script>").Replace("__NONCE__",nonce).Replace("__PANEL__",Convert.ToBase64String(Encoding.UTF8.GetBytes(page.ToJsonString()))));return;
         }
         var m=config["models"][resource];
-        if(!visible(m)||write&&(!editable(m)||req.Method=="DELETE"&&role!="admin")){res.StatusCode=403;return;}
+        var operation=(req.RouteValues["callback"] is string)?"update":req.Method switch{"GET"=>"read","POST"=>"create","PUT"=>"update","DELETE"=>"delete",_=>""};
+        if(!visible(m)||!permitted(m,operation)){res.StatusCode=403;return;}
         JsonElement? body=null;
         if(write){
             if(req.ContentLength>2097152){res.StatusCode=413;return;}
@@ -168,13 +201,134 @@ public sealed class PanelHost {
             if(body?.ValueKind!=JsonValueKind.Object){res.StatusCode=400;return;}
         }
         if(req.RouteValues["callback"] is string key){
-            if(!Actions(resource,role).TryGetValue(key,out var action)){res.StatusCode=403;return;}
+            if(!Actions(resource,role).TryGetValue(key,out var action)||action.Scope!="record"){res.StatusCode=403;return;}
+            var actionPayload=JsonNode.Parse(body.Value.GetRawText()).AsObject();
+            actionPayload.Remove("id");
+            ctx.Items["PanelKit.ActionPayload"]=JsonSerializer.SerializeToElement(actionPayload);
             if(!body.Value.TryGetProperty("id",out var id)||id.ValueKind!=JsonValueKind.String||string.IsNullOrWhiteSpace(id.GetString())||id.GetString().Length>512){res.StatusCode=400;return;}
-            try{await action.Run(ctx,id.GetString());}catch(BadHttpRequestException e){res.StatusCode=e.StatusCode;return;}
+            if(action.Authorize!=null&&!await action.Authorize(ctx,id.GetString())){res.StatusCode=403;return;}
+            try{
+                if(action.Before!=null)await action.Before(ctx,id.GetString());
+                await action.Run(ctx,id.GetString());
+                if(action.After!=null)await action.After(ctx,id.GetString());
+            }catch(Exception e){
+                if(action.OnError!=null)try{await action.OnError(ctx,id.GetString(),e);}catch{}
+                if(e is BadHttpRequestException bad){res.StatusCode=bad.StatusCode;return;}
+                throw;
+            }
+            await audit(new AuditEvent(1,DateTimeOffset.UtcNow,
+                ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity?.Name??"",
+                null,resource,"action",id.GetString()),ctx.RequestAborted);
         }else{
+            var resourceConfig=config["resources"].AsArray().FirstOrDefault(item=>item?["name"]?.ToString()==resource);
+            var fields=resourceConfig?["fields"]?.AsArray().Select(item=>item?.ToString()??"").ToArray()??Array.Empty<string>();
+            string recordId=body?.TryGetProperty("id",out var bodyId)==true?bodyId.ToString():null;
+            JsonElement? values=body?.TryGetProperty("values",out var bodyValues)==true?bodyValues:null;
+            if(req.Method=="GET")foreach(var pair in req.Query)if(pair.Key.StartsWith("filter.",StringComparison.Ordinal)){
+                string field=pair.Key[7..];
+                if(!fields.Contains(field,StringComparer.Ordinal)||!await FieldAllowed(resource,field,"filter",null,null)){res.StatusCode=403;return;}
+            }
+            if(req.Method is "POST" or "PUT"){
+                if(values is not {ValueKind:JsonValueKind.Array} input||input.GetArrayLength()!=fields.Length){res.StatusCode=400;return;}
+                string fieldOperation=req.Method=="POST"?"create":"update";
+                foreach(var field in fields)if(!await FieldAllowed(resource,field,fieldOperation,recordId,values)){res.StatusCode=403;return;}
+            }
             object result;try{result=await handle(ctx,resource,body);}catch(BadHttpRequestException e){res.StatusCode=e.StatusCode;return;}
-            if(!write){await res.WriteAsJsonAsync(result,ctx.RequestAborted);return;}
+            if(!write){
+                var output=JsonSerializer.SerializeToNode(result);
+                var rows=output is JsonArray array?array:output?["rows"] as JsonArray;
+                if(rows!=null)foreach(var row in rows){
+                    var rowValues=row?["values"] as JsonArray;
+                    if(rowValues==null)continue;
+                    string id=row?["id"]?.ToString()??"";
+                    for(int i=0;i<Math.Min(fields.Length,rowValues.Count);i++)if(!await FieldAllowed(resource,fields[i],"read",id,JsonSerializer.SerializeToElement(rowValues)))rowValues[i]="";
+                }
+                await res.WriteAsJsonAsync(output,ctx.RequestAborted);return;
+            }
         }
+        res.StatusCode=204;
+    }
+    internal async Task DispatchBulk(HttpContext ctx){
+        var req=ctx.Request;var res=ctx.Response;
+        res.Headers["Cache-Control"]="no-store";res.Headers["X-Frame-Options"]="DENY";
+        res.Headers["X-Content-Type-Options"]="nosniff";res.Headers["Referrer-Policy"]="no-referrer";
+        if(!req.IsHttps||"https://"+req.Host.Value!=origin||req.Headers.Origin.ToString()!=origin||
+            req.Headers["X-PanelKit"].ToString()!="1"||!req.HasJsonContentType()) {res.StatusCode=403;return;}
+        var role=new[]{"admin","editor","viewer"}.FirstOrDefault(ctx.User.IsInRole);
+        if(ctx.User.Identity?.IsAuthenticated!=true||string.IsNullOrWhiteSpace(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity.Name)){res.StatusCode=401;return;}
+        if(role==null){res.StatusCode=403;return;}
+        var resource=req.RouteValues["resource"]?.ToString();var callback=req.RouteValues["callback"]?.ToString();
+        var model=config["models"]?[resource];
+        bool visible= model!=null&&(model["roles"] is not JsonArray roles||roles.Count==0||roles.Any(v=>v.ToString()==role));
+        bool editable=role!="viewer"&&(model?["key"]==null||(model?["writable"]?.GetValue<bool>()==true&&config["database"].ToString()!="mongodb"));
+        bool permitted= model?["permissions"]?["update"] is JsonArray allowed?allowed.Any(v=>v?.ToString()==role):editable;
+        if(!visible||!permitted){res.StatusCode=403;return;}
+        if(req.ContentLength>2097152){res.StatusCode=413;return;}
+        JsonElement body;try{body=await req.ReadFromJsonAsync<JsonElement>(ctx.RequestAborted);}catch(JsonException){res.StatusCode=400;return;}
+        if(body.ValueKind!=JsonValueKind.Object||!body.TryGetProperty("ids",out var requestedIds)||requestedIds.ValueKind!=JsonValueKind.Array||requestedIds.GetArrayLength()<1||requestedIds.GetArrayLength()>1000){res.StatusCode=400;return;}
+        var ids=new List<string>();var unique=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var item in requestedIds.EnumerateArray()){
+            if(item.ValueKind!=JsonValueKind.String||string.IsNullOrWhiteSpace(item.GetString())||item.GetString().Length>512||!unique.Add(item.GetString())){res.StatusCode=400;return;}
+            ids.Add(item.GetString());
+        }
+        if(!Actions(resource,role).TryGetValue(callback,out var action)){res.StatusCode=403;return;}
+        if(action.Scope!="record"){res.StatusCode=403;return;}
+        if(action.Transaction==null){res.StatusCode=501;return;}
+        if(body.TryGetProperty("payload",out var bulkPayload))ctx.Items["PanelKit.ActionPayload"]=bulkPayload;
+        foreach(var id in ids)if(action.Authorize!=null&&!await action.Authorize(ctx,id)){res.StatusCode=403;return;}
+        bool handled=false;
+        async Task Execute(){
+            foreach(var id in ids)try{
+                if(action.Before!=null)await action.Before(ctx,id);
+                await action.Run(ctx,id);
+                if(action.After!=null)await action.After(ctx,id);
+            }catch(Exception error){
+                handled=true;
+                if(action.OnError!=null)try{await action.OnError(ctx,id,error);}catch{}
+                throw;
+            }
+        }
+        try{await action.Transaction(ctx,ids.ToArray(),Execute);}
+        catch(Exception error){
+            if(!handled&&action.OnError!=null)try{await action.OnError(ctx,null,error);}catch{}
+            if(error is BadHttpRequestException bad){res.StatusCode=bad.StatusCode;return;}
+            throw;
+        }
+        foreach(var id in ids)await audit(new AuditEvent(1,DateTimeOffset.UtcNow,
+            ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity?.Name??"",null,resource,"action",id),ctx.RequestAborted);
+        res.StatusCode=204;
+    }
+    internal async Task DispatchResourceAction(HttpContext ctx){
+        var req=ctx.Request;var res=ctx.Response;
+        res.Headers["Cache-Control"]="no-store";res.Headers["X-Frame-Options"]="DENY";
+        res.Headers["X-Content-Type-Options"]="nosniff";res.Headers["Referrer-Policy"]="no-referrer";
+        if(!req.IsHttps||"https://"+req.Host.Value!=origin||req.Headers.Origin.ToString()!=origin||
+            req.Headers["X-PanelKit"].ToString()!="1"||!req.HasJsonContentType()) {res.StatusCode=403;return;}
+        var role=new[]{"admin","editor","viewer"}.FirstOrDefault(ctx.User.IsInRole);
+        if(ctx.User.Identity?.IsAuthenticated!=true||string.IsNullOrWhiteSpace(ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity.Name)){res.StatusCode=401;return;}
+        if(role==null){res.StatusCode=403;return;}
+        var resource=req.RouteValues["resource"]?.ToString();var callback=req.RouteValues["callback"]?.ToString();
+        var model=config["models"]?[resource];
+        bool visible=model!=null&&(model["roles"] is not JsonArray roles||roles.Count==0||roles.Any(v=>v.ToString()==role));
+        bool editable=role!="viewer"&&(model?["key"]==null||(model?["writable"]?.GetValue<bool>()==true&&config["database"].ToString()!="mongodb"));
+        bool permitted=model?["permissions"]?["update"] is JsonArray allowed?allowed.Any(v=>v?.ToString()==role):editable;
+        if(!visible||!permitted){res.StatusCode=403;return;}
+        if(req.ContentLength>2097152){res.StatusCode=413;return;}
+        JsonElement body;try{body=await req.ReadFromJsonAsync<JsonElement>(ctx.RequestAborted);}catch(JsonException){res.StatusCode=400;return;}
+        if(body.ValueKind!=JsonValueKind.Object){res.StatusCode=400;return;}
+        if(body.TryGetProperty("payload",out var payload))ctx.Items["PanelKit.ActionPayload"]=payload;
+        if(!Actions(resource,role).TryGetValue(callback,out var action)||action.Scope!="resource"){res.StatusCode=403;return;}
+        if(action.Authorize!=null&&!await action.Authorize(ctx,null)){res.StatusCode=403;return;}
+        try{
+            if(action.Before!=null)await action.Before(ctx,null);
+            await action.Run(ctx,null);
+            if(action.After!=null)await action.After(ctx,null);
+        }catch(Exception error){
+            if(action.OnError!=null)try{await action.OnError(ctx,null,error);}catch{}
+            if(error is BadHttpRequestException bad){res.StatusCode=bad.StatusCode;return;}
+            throw;
+        }
+        await audit(new AuditEvent(1,DateTimeOffset.UtcNow,ctx.User.FindFirstValue(ClaimTypes.NameIdentifier)??ctx.User.Identity?.Name??"",null,resource,"action",null),ctx.RequestAborted);
         res.StatusCode=204;
     }
 }
@@ -186,5 +340,7 @@ public static class PanelEndpoints {
         group.MapMethods("/inbox",new[]{"GET","POST"},host.Dispatch);
         group.MapMethods("/api/{resource}",new[]{"GET","POST","PUT","DELETE"},host.Dispatch);
         group.MapPost("/api/{resource}/actions/{callback}",host.Dispatch);
+        group.MapPost("/api/{resource}/actions/{callback}/bulk",host.DispatchBulk);
+        group.MapPost("/api/{resource}/actions/{callback}/resource",host.DispatchResourceAction);
     }
 }

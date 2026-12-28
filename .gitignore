@@ -23,3 +23,6 @@ examples/dotnet/obj/
 
 /sdk/react/node_modules/
 /sdk/react/package-lock.json
+
+/examples/platform/node_modules/
+/examples/ui/node_modules/

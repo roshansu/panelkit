@@ -53,7 +53,7 @@ case "$MATRIX_ORM" in
  ef)
   dotnet run --project examples/orm/net ;;
  prisma)
-  cp examples/orm/{schema.prisma,prisma-test.mjs} sdk/javascript/{index,prisma}.mjs .
+  cp examples/orm/{schema.prisma,prisma-test.mjs} sdk/javascript/{index,prisma,relations}.mjs .
   sed -i "s/provider = \"sqlite\"/provider = \"$provider\"/" schema.prisma
   if [[ "$provider" == mongodb ]]; then
     sed -i 's/id Int @id @default(autoincrement())/id String @id @default(auto()) @map("_id") @db.ObjectId/;s/owner String @id/owner String @id @map("_id")/' schema.prisma

@@ -27,6 +27,20 @@ export class Field {
     Object.assign(this.spec, { type: "select", reference });
     return this;
   }
+  views(views) {
+    const allowed = new Set(["list", "detail", "create", "edit", "filter"]);
+    if (!views || typeof views !== "object" || Object.entries(views).some(([view, visible]) => !allowed.has(view) || typeof visible !== "boolean"))
+      throw Error("Field views must contain boolean list, detail, create, edit or filter values");
+    this.spec.views = { ...views };
+    return this;
+  }
+  access(access) {
+    const allowed = new Set(["read", "create", "update", "filter"]), roles = new Set(["admin", "editor", "viewer"]);
+    if (!access || typeof access !== "object" || Object.entries(access).some(([operation, permitted]) => !allowed.has(operation) || !Array.isArray(permitted) || !permitted.length || permitted.some((role) => !roles.has(role))))
+      throw Error("Invalid field access roles");
+    this.spec.access = Object.fromEntries(Object.entries(access).map(([operation, permitted]) => [operation, [...new Set(permitted)]]));
+    return this;
+  }
 }
 export class Resource {
   static make(name) {
@@ -51,6 +65,17 @@ export class Resource {
     this.model.roles = roles;
     return this;
   }
+  permissions({ read, create, update, delete: remove }) {
+    const permissions = { read, create, update, delete: remove };
+    for (const [operation, allowed] of Object.entries(permissions)) {
+      if (allowed === undefined) continue;
+      if (!Array.isArray(allowed) || !allowed.length || allowed.some((role) => !["admin", "editor", "viewer"].includes(role)))
+        throw Error(`Invalid ${operation} permission roles`);
+      permissions[operation] = [...new Set(allowed)];
+    }
+    this.model.permissions = Object.fromEntries(Object.entries(permissions).filter(([, value]) => value !== undefined));
+    return this;
+  }
   existing(key, writable = false) {
     Object.assign(this.model, { key, writable });
     return this;
@@ -69,7 +94,7 @@ export class Panel {
     return new Panel(database);
   }
   constructor(database) {
-    this.config = { database, resources: [], models: {} };
+    this.config = { contractVersion: 1, database, resources: [], models: {} };
   }
   resources(...items) {
     for (const r of items) {

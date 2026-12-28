@@ -6,6 +6,7 @@ const iconsFor = {
   Feedback: "Zap",
   Forms: "FileText",
   Tools: "Blocks",
+  "Commerce UI": "Package",
   Hooks: "Braces",
 };
 let language = "react";
@@ -22,14 +23,14 @@ const platforms = {
     file: "Demo.java",
     install: dependency,
     heading: "Add to pom.xml → dependencies",
-    note: "Build SDK 2.2.0 from source using the Connected panels guide first. Extract the starter, then run mvn spring-boot:run.",
+    note: "JDK 17 and Maven. Extract the project, run mvn spring-boot:run, then open http://localhost:8080.",
   },
   dotnet: {
     label: "ASP.NET Core",
     file: "Program.cs",
-    install: "dotnet add package PanelKit --version 2.2.0 --source ./packages-local",
+    install: "dotnet add package PanelKit --version 1.9.0",
     heading: "Install in a .NET 8 web project",
-    note: "Build SDK 2.2.0 from source first. Restore the starter using your local package directory, then run dotnet run --urls http://localhost:5080.",
+    note: "Use the .NET 8 SDK. Extract the project, run dotnet run --urls http://localhost:5080, then open that address.",
   },
 };
 const suffix = () => (language === "react" ? "" : "/" + language);

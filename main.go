@@ -41,7 +41,10 @@ var market string
 
 //go:embed registry.json
 var registryData string
-var page = strings.Replace(template, "/*__STUDIO__*/", studio+"\n"+designer+"\n"+pluginSource()+strings.Replace(market, "__REGISTRY__", registryData, 1), 1)
+//go:embed extensions.js
+var embeddedExtensions string
+
+var page = strings.Replace(strings.Replace(template, "/*__EXTENSIONS__*/", embeddedExtensions, 1), "/*__STUDIO__*/", studio+"\n"+designer+"\n"+pluginSource()+strings.Replace(market, "__REGISTRY__", registryData, 1), 1)
 
 type Stack struct {
 	Language  string `json:"language"`

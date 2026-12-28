@@ -75,11 +75,22 @@ jobs:
           TEST_PRISMA: '1'
         run: |
           npm install --no-save express@5 @prisma/client@6.19.0 prisma@6.19.0
-          cp examples/orm/schema.prisma examples/orm/prisma-test.mjs sdk/javascript/{index,prisma}.mjs .
+          cp examples/orm/schema.prisma examples/orm/prisma-test.mjs sdk/javascript/{index,prisma,relations}.mjs .
           touch test.sqlite
           ./node_modules/.bin/prisma db push
           node prisma-test.mjs
+          npm install --prefix sdk/react --no-audit --no-fund
+          npm ci --prefix examples/platform
+          npm run build --prefix sdk/react
+          node sdk/react/node_modules/playwright-core/cli.js install --with-deps chromium
+          export BROWSER_CHANNEL=chromium
+          export TEST_PLAYWRIGHT="file://$PWD/sdk/react/node_modules/playwright-core/index.mjs"
+          export PANELKIT_AXE="$PWD/examples/platform/node_modules/axe-core/axe.min.js"
           node examples/hosts/express.mjs
+          node --experimental-sqlite --test examples/platform-test.mjs
+          node examples/platform/hosts.mjs
+          node --experimental-sqlite examples/platform/browser.mjs
+          node examples/platform-bench.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-java@v4
         if: matrix.adapter == 'hibernate'
         with:

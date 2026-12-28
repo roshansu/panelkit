@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (name) =>
   readFileSync(new URL("../" + name, import.meta.url), "utf8");
-const page = read("preview.html")
+const page = read("preview.html").replace("/*__EXTENSIONS__*/",()=>read("extensions.js"))
   .replace(
     "/*__STUDIO__*/",
     () =>

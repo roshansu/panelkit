@@ -10,11 +10,15 @@ import {
   Select,
 } from "@panelkiit/react";
 
+import config from "./connected-config.jsx";
+const {pages={},actions={},fields:inputs={},Toolbar,RowActions,Details,locale,messages={},direction}=config;
 export function Connected({ nodes }) {
+  const slug=new URLSearchParams(location.search).get("pkPage");
+  const Page=Object.hasOwn(pages,slug)&&pages[slug].component;
   const [name, select] = useState(nodes.resources[0]?.name);
   const resource = nodes.resources.find((r) => r.name === name);
   return (
-    <AdminPanel className="connected">
+    <AdminPanel locale={locale} messages={messages} dir={direction} className="connected">
       <style>{`
       .connected{min-height:100vh;background:#f4f6fa;color:#19243a;font:15px system-ui}
       .connected main{max-width:1120px;margin:auto;padding:clamp(14px,4vw,52px)}
@@ -36,7 +40,8 @@ export function Connected({ nodes }) {
           <strong>PanelKit / Workspace</strong>
           <Badge>{nodes.role}</Badge>
         </header>
-        {resource ? (
+        {Object.keys(pages).length>0&&<nav><a href={location.pathname}>Records</a>{Object.entries(pages).map(([key,page])=><a key={key} href={"?pkPage="+encodeURIComponent(key)}>{page.label}</a>)}</nav>}
+        {Page?<Page panel={nodes}/>:resource ? (
           <>
             {nodes.resources.length > 1 && (
               <label>
@@ -153,7 +158,7 @@ function Records({ panel, resource: { name, fields } }) {
     if (panel.csrf) headers[panel.csrf.header] = panel.csrf.value;
     try {
       const response = await fetch(
-        url + (action ? "/actions/" + encodeURIComponent(action.callback) : ""),
+        url + (action ? "/actions/" + encodeURIComponent(action.callback)+(action.resource?"/resource":"") : ""),
         { method, headers, body: JSON.stringify(body), redirect: "error" },
       );
       if (response.status !== 204) {
@@ -169,7 +174,7 @@ function Records({ panel, resource: { name, fields } }) {
         lock(false);
         return;
       }
-      edit(null);
+      open(null);edit(null);
       tell(
         action
           ? action.label + " completed."
@@ -184,17 +189,24 @@ function Records({ panel, resource: { name, fields } }) {
     }
   }
 
+  const [workflow,open]=useState(null);
+  const ActionForm=workflow && actions[workflow.action.callback];
+  function invoke(action,row){
+    if(actions[action.callback])open({action,row});
+    else save("POST",row?{id:row.id}:{payload:{}},action);
+  }
   const columns = fields.map((field, i) => ({
     key: i,
     label: field,
     value: (row) => row.values[i],
     render: (row) => row.values[i],
-  }));
+  })).filter(c=>model.form?.[fields[c.key]]?.views?.list!==false);
+  if(Details)columns.push({key:"details",label:"Details",render:row=><Details row={row} panel={panel}/>});
   if (writable)
     columns.push({
       key: "actions",
       label: "Actions",
-      render: ({ id, values }) => (
+      render: ({ id, values }) => RowActions?<RowActions record={{id,values}} invoke={invoke} edit={edit}/>:(
         <div className="tools">
           <Button
             disabled={busy}
@@ -211,7 +223,7 @@ function Records({ panel, resource: { name, fields } }) {
               <Button
                 key={a.callback}
                 disabled={busy}
-                onClick={() => save("POST", { id }, a)}
+                onClick={() => invoke(a,{id,values})}
               >
                 {a.label}
               </Button>
@@ -231,7 +243,10 @@ function Records({ panel, resource: { name, fields } }) {
   return (
     <>
       <header>
-        <h1>{name}</h1>
+        <h1>{messages[name]??name}</h1>
+        {Toolbar&&<Toolbar panel={panel} resource={name} invoke={invoke}/>}
+        {model.resourceActions?.map(a=><Button key={a.callback} disabled={busy} onClick={()=>invoke({...a,resource:true})}>{a.label}</Button>)}
+        {ActionForm&&<ActionForm record={workflow.row} busy={busy} cancel={()=>open(null)} submit={payload=>save("POST",workflow.row?{...payload,id:workflow.row.id}:{payload},workflow.action)}/>}
         <div className="tools">
           {!draft && (
             <Button
@@ -345,6 +360,9 @@ function Records({ panel, resource: { name, fields } }) {
                     ),
                   }),
               };
+              if(spec.views?.[draft.id==null?"create":"edit"]===false)return null;
+              const Input=inputs[name+"."+field];
+              if(Input)return <Input key={field} {...props} field={field}/>;
               return (
                 <label key={field}>
                   {field}

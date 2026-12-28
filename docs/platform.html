@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Platform guide · PanelKit</title>
+<style>
+:root{color-scheme:light dark;--accent:light-dark(#4938bf,#bbb2ff);--line:light-dark(#dedfeb,#424351)}
+body{font:16px/1.65 system-ui;margin:0 auto;max-width:850px;padding:2rem 5vw 6rem}a{color:var(--accent)}nav{display:flex;flex-wrap:wrap;gap:1rem}h1{font-size:clamp(2rem,6vw,3.6rem);letter-spacing:-.05em;line-height:1.1}h2{margin-top:3rem;border-top:1px solid var(--line);padding-top:1rem;letter-spacing:-.03em}pre{overflow:auto;background:#181a29;color:#efeff8;padding:1.25rem;border-radius:12px;font-size:.89rem}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.55rem;border-bottom:1px solid var(--line)}small{color:var(--accent);font-weight:650}code{overflow-wrap:anywhere}
+</style>
+<body><a href="index.html">← PanelKit documentation</a>
+<h1>Building an admin workspace</h1>
+<small>Development checkout · Phases 2–8</small>
+<p>Build the local packages before using these APIs. Public package versions may differ. Run the examples from the PanelKit root with Node 22, Java 17 and .NET 8.</p>
+<nav><a href="#links">Relationships</a><a href="#ui">UI</a><a href="#data">Data operations</a><a href="#live">Providers</a><a href="#access">Accessibility</a><a href="#plugins">Plugins</a><a href="#results">Test results</a></nav>
+<pre>npm ci --prefix sdk/react
+npm run build --prefix sdk/react
+npm ci --prefix examples/ui
+npm run build --prefix examples/ui
+node sdk/assets.mjs
+npm ci --prefix examples/platform</pre>
+<h2 id="links">2 · Manage related records</h2>
+<p>Pass a verified parent ID to the relationship provider. Use a string array for a composite ID, with columns in schema order. The client serializes it as JSON. A foreign-key list uses the child resource. For many-to-many lists supply a query that joins the tenant's junction rows.</p>
+<pre>import {createDataProvider, createRelationshipProvider} from '@panelkiit/react'
+const api = createDataProvider({
+  baseUrl: '/admin', headers: {'X-PanelKit':'1'}
+})
+const items = createRelationshipProvider({
+  provider: api, parentResource: 'Orders', parentId: '42',
+  relatedResource: 'Items', foreignKey: 'orderId',
+  attachAction: 'Items_attach', detachAction: 'Items_detach',
+  deleteAction: 'Items_delete'
+})
+const page = await items.list({page: 0, pageSize: 20})
+await items.detach('23')</pre>
+<p>Register each callback on the server. Validate ownership and both endpoints inside a transaction. Use <code>prismaRelations</code> from <code>@panelkiit/core/relations</code>, <code>JpaLinks</code> with Relation.apply, or <code>EntityLinks</code> with Relation.Apply. Use unique pairs, unique child for exclusive ownership and unique parent for one-to-one. Include tenant identity in keys and enforce constraints under concurrency. Detach preserves the child. Delete rejects shared children. See the SDK fixtures under examples/orm and HibernateCrudTest for mappings.</p>
+<h2 id="ui">3 · Extend the renderer</h2>
+<p>For the standard renderer, serve a trusted bundle and set extensionScript in Express, extensionScript(path) on PanelController or ExtensionScript(path) on PanelHost. Register a page in that bundle.</p>
+<pre>PanelKitV1.page('review', 'Review', (node, {role}) =&gt; {
+  node.textContent = 'Review queue for ' + role
+})</pre>
+<p>Open <code>/admin/?pkPage=review</code>. Register fields with field('Orders.Status', renderer), forms with action('Billing_pay', renderer), and overrides with override('toolbar', renderer). Return a cleanup function for subscriptions. Connected React apps configure trusted components in examples/ui/connected-config.jsx and rebuild both UI distributions.</p>
+<pre>export default {
+  pages: { review: {label: 'Review', component: Review} },
+  fields: {'Orders.Status': StatusInput},
+  actions: {Billing_pay: PaymentForm},
+  Toolbar, RowActions, Details
+}</pre>
+<p>Inputs receive value and onChange. Action forms receive record, busy, submit and cancel. Use server-side permissions for every action. Rebuild the Java and .NET artifacts after changing embedded assets.</p>
+<h2 id="data">4 · Import, export and audit</h2>
+<pre>import {importRows, exportRows} from '@panelkiit/core/operations'
+const options = {
+  text: 'Name\nDesk', mapping: {title:'Name'},
+  validate: row =&gt; row.title ? null : 'Title required'
+}
+const report = await importRows(options)
+if (!report.errors.length) {
+  // Run after the operator approves the preview
+  await importRows({...options, commit: saveInTransaction})
+}
+for await (const chunk of exportRows({
+  rows: authorizedFilteredCursor, columns:['title'], format:'json'
+})) { await writeChunk(chunk) }</pre>
+<p>Imports accept CSV or JSON arrays up to 4 MiB and 10,000 rows per call. Split larger jobs upstream. Validation errors block commit. Preview returns at most 25 accepted rows. Use server-owned column mappings. Stream exports from an authorized cursor and respect output backpressure. Local storage needs a private directory. The object storage adapter accepts an S3 client, bucket and the three SDK command constructors.</p>
+<p>Use sqliteHistory(db, tenant, resource) from @panelkiit/core/history with a dedicated SQLite connection. Create the initial row with store.create(id, values, actorId). Pass the store and permission callback to versionedRecords. Operations are update, delete, restore and history. Supply the expected version for writes. Use store.saveReport and store.report for import reports. Mount auditEndpoint(resolveStore, authorize, project) behind authentication with a route parameter named id. Project only permitted fields and render the result using AuditLog. This store is separate from existing business tables.</p>
+<h2 id="live">5 · Keep data current</h2>
+<pre>const provider = resilientProvider(withQueryCache(api), {retries: 2})
+const row = await provider.get('Orders', '42')
+const results = await provider.latest('orders-table', 'Orders', {page:0})
+await provider.optimistic('order-42', () =&gt; {
+  setStatus('Paid')
+  return () =&gt; setStatus(previousStatus)
+}, () =&gt; provider.update('Orders','42',['Paid']))</pre>
+<p>Use a provider per session and tenant. Latest cancels older reads for the same key and retries only 429, 502, 503 and 504. Supply GraphQL documents and selectors to createGraphQLProvider. Use connectInvalidation with a tenant-specific BroadcastChannel and call close on unmount. liveEvents(subscribe, authorize) emits SSE resource names. Filter subscriptions by the caller's tenant. Use subscribeToEvents to invalidate that resource. Refresh after reconnect.</p>
+<h2 id="access">6 · Language and accessibility</h2>
+<p>Set theme.locale, theme.dir, theme.messages and theme.reducedMotion for the standard renderer. The catalog uses literal source labels. React AdminPanel takes locale, dir, messages and data-motion="reduce". React keys include table.search and pagination.next. Connected config accepts direction, locale, messages and resource labels such as Orders.Status. Some dynamic messages and built-in controls still use English. Verify custom controls with keyboard navigation and a screen reader.</p>
+<h2 id="plugins">7 · Frameworks and plugins</h2>
+<p>For NestJS with the Express adapter, call mountAdmin(app, host) before listen. For Fastify call await fastifyAdmin(app, {router: expressApp}, bridge) with @fastify/express and mount host.router inside expressApp. Keep authentication before the router. See examples/platform/hosts.mjs for HTTPS wiring.</p>
+<pre>import {pluginRegistry} from '@panelkiit/core/integrations'
+const registry = pluginRegistry(host, ['action:Orders'])
+await registry.install({
+  name:'Billing', apiVersion:1, version:1,
+  permissions:['action:Orders'],
+  actions: () =&gt; [{resource:'Orders',key:'pay',label:'Pay',run:markPaid}]
+})</pre>
+<p>Use validate, start, stop and migrate callbacks. Upgrade requires a higher integer version. The registry attempts to reinstall the previous plugin on failure. Use pluginHarness for isolated registration tests. Native plugins execute trusted server code. Registration grants do not isolate arbitrary code. Browser marketplace plugins remain in their worker.</p>
+<h2 id="results">8 · Reproduce the measurements</h2>
+<table><thead><tr><th>Workload</th><th>Median</th><th>p95</th></tr></thead><tbody>
+<tr><td>CSV export · 10,000 rows</td><td>23.58 ms</td><td>30.08 ms</td></tr>
+<tr><td>JSON export · 10,000 rows</td><td>21.02 ms</td><td>26.56 ms</td></tr>
+<tr><td>JSON preview · 10,000 rows</td><td>14.08 ms</td><td>23.72 ms</td></tr>
+<tr><td>Virtual list · initial render</td><td>6.5 ms</td><td>43.7 ms</td></tr>
+<tr><td>Virtual list · jump to end</td><td>19.3 ms</td><td>22.2 ms</td></tr></tbody></table>
+<p>Windows x64, Node 22.12.0, Edge 159. Data operations used two in-memory columns, one warmup and ten measured runs. The browser used nine runs, one million rows, a 600 px viewport and 30 px rows. Dataset creation took 571 ms. The DOM held 31 rows initially and 25 at the end. These measurements exclude network traffic, database reads and writes, and concurrent users.</p>
+<pre>npm test --prefix sdk/react
+npm run test:ui --prefix sdk/react
+node --experimental-sqlite --test examples/platform-test.mjs
+node examples/platform-bench.mjs
+npm run benchmark --prefix sdk/react</pre>
+<p>For the HTTPS fixtures set TEST_KEY and TEST_CERT to a test certificate key and PEM certificate for 127.0.0.1. Run node examples/platform/hosts.mjs and node --experimental-sqlite examples/platform/browser.mjs. Use local development identities only for testing. The database workflow uses release/matrix.sh. Local verification used H2 and SQLite. The 12 hosted cells, live S3 and a manual screen-reader review remain unverified.</p>
+</body></html>

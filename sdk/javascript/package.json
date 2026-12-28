@@ -10,6 +10,10 @@
     ".": "./index.mjs",
     "./express": "./express.mjs",
     "./prisma": "./prisma.mjs",
+    "./operations":"./operations.mjs",
+    "./history":"./history.mjs",
+    "./relations":"./relations.mjs",
+    "./integrations":"./integrations.mjs",
     "./audit": "./audit.mjs"
   },
   "peerDependencies": {

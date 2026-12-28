@@ -149,7 +149,7 @@ function rich(f, value) {
   x.oninput();
   return x;
 }
-function wizard(inputs, submit) {
+function wizard(inputs, submit, view) {
   const steps = [
     ...new Set(
       arranged(model(), resource().fields).map(
@@ -196,9 +196,9 @@ function wizard(inputs, submit) {
         : "";
     back.hidden = !pos;
     groups.forEach(
-      (g, i) =>
+        (g, i) =>
         (g.hidden =
-          (spec(resource().fields[i]).step || "Details") !== steps[pos]),
+          !fieldVisible(resource().fields[i],view) || (spec(resource().fields[i]).step || "Details") !== steps[pos]),
     );
     $("form .primary").textContent = pos === steps.length - 1 ? "Save" : "Next";
     dialog.scrollTop = 0;
@@ -355,6 +355,7 @@ async function openChild(j, rec, defaults = {}) {
 function toolsForRows(editable) {
   const controls = $("#batch");
   controls.replaceChildren();
+  if(pkSlots.mount("toolbar",controls,{editable,role,selected:new Set(selected)}))return;
   if (live) {
     button(
       controls,
@@ -375,6 +376,8 @@ function toolsForRows(editable) {
     );
   }
   if (!editable) return;
+  for (const action of model().resourceActions || [])
+    button(controls, action.label, () => pkSlots.invoke(action));
   const items = () => filtered.filter((r) => selected.has(r.id));
   button(controls, "Select matching", () => {
     selected = new Set(filtered.map((r) => r.id));
@@ -385,9 +388,22 @@ function toolsForRows(editable) {
     render();
   });
   for (const a of model().actions || [])
-    button(controls, a.label, () => batch(items(), a));
+    if(!pkSlots.has("action:"+a.callback))button(controls, a.label, () => batch(items(), a));
   if (role === "admin")
     button(controls, "Delete selected", () => batch(items()));
+}
+async function resourceAction(action) {
+  if (busy) return;
+  busy = true;
+  try {
+    await api("POST", { payload: {} }, resource().name + "/actions/" + action.callback + "/resource");
+    notice(resource().name + " · " + action.label);
+    await load();
+  } catch (error) {
+    $("#error").textContent = error.message;
+  } finally {
+    busy = false;
+  }
 }
 function customWidgets(widgets, fields) {
   for (const w of model().widgets || []) {

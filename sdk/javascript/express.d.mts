@@ -15,6 +15,21 @@ export interface RecordRow {
   id: string;
   values: string[];
 }
+export interface PageResult<T = RecordRow> {
+  rows: T[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+export interface AuditEvent {
+  version: 1;
+  occurredAt: string;
+  actor: string;
+  tenant: string | null;
+  resource: string;
+  operation: "create" | "update" | "delete" | "action";
+  recordId: string | null;
+}
 type MaybePromise<T> = T | Promise<T>;
 export interface RuntimePlugin {
   name: string;
@@ -23,11 +38,19 @@ export interface RuntimePlugin {
     key: string;
     label: string;
     roles?: ("admin" | "editor")[];
-    run: (event: Context & { id: string }) => MaybePromise<void>;
+    scope?: "record" | "resource";
+    run: (event: Context & { id?: string }) => MaybePromise<void>;
+    before?: (event: Context & { id?: string }) => MaybePromise<void>;
+    after?: (event: Context & { id?: string }) => MaybePromise<void>;
+    authorize?: (event: Context & { id?: string }) => MaybePromise<boolean>;
+    onError?: (event: Context & { id?: string; ids?: string[] }, error: unknown) => MaybePromise<void>;
+    transaction?: (event: Context & { ids: string[] }, execute: () => MaybePromise<void>) => MaybePromise<void>;
   }>;
 }
 export function panelKit(options: {
+  extensionScript?: string;
   connected?: boolean;
+  audit?: (event: AuditEvent) => MaybePromise<void>;
   panel: Panel;
   inbox?: {
     findUnique(args:{where:{owner:string},select:{revision:true,payload:true}}):PromiseLike<{revision:number,payload:string}|null>;
@@ -38,5 +61,11 @@ export function panelKit(options: {
   identity: (request: Request) => MaybePromise<Identity | null | undefined>;
   handle: (
     event: Context & { body: unknown; query: Request["query"] },
-  ) => MaybePromise<RecordRow[] | void>;
+  ) => MaybePromise<RecordRow[] | PageResult | void>;
+  fieldAccess?: (event: Context & {
+    field: string;
+    operation: "read" | "create" | "update" | "filter";
+    recordId: string | null;
+    values: string[] | null;
+  }) => MaybePromise<boolean>;
 }): { router: Router; install: (plugin: RuntimePlugin) => () => void };

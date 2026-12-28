@@ -52,7 +52,8 @@ export function prismaCrud(
       throw Error("Invalid mapping or missing tenant binding: " + name);
   }
   return async (ctx) => {
-    const { method, resource, user, body, query } = ctx;
+    const { method, resource, user, body } = ctx;
+    let query=ctx.query??{};
     const fields = resources.get(resource);
     if (!fields) reject(403);
     const { model, key = "id", tenantField, types = {} } = bindings[resource];
@@ -66,7 +67,11 @@ export function prismaCrud(
     const select = Object.fromEntries([key, ...fields].map((f) => [f, true]));
     if (method === "GET") {
       const skip = Number(query.offset ?? 0),
-        take = query.limit === undefined ? undefined : Number(query.limit);
+        take = query.limit === undefined ? (query.meta === "1" ? 25 : undefined) : Number(query.limit),
+        sort = query.sort ?? key,
+        direction = query.order ?? query.direction ?? "asc";
+      if(query.searchField!==undefined&&(!fields.includes(query.searchField)||query.search===undefined))reject();
+      if(query.filterField!==undefined||query.filterValue!==undefined){if(!fields.includes(query.filterField)||typeof query.filterValue!=="string")reject();query={...query,["filter."+query.filterField]:query.filterValue};}
       if (
         !Number.isSafeInteger(skip) ||
         skip < 0 ||
@@ -74,48 +79,34 @@ export function prismaCrud(
           (!Number.isInteger(take) || take < 1 || take > 100))
       )
         reject();
-      const value = (name) => {
-        const v = query[name];
-        if (v === undefined) return null;
-        if (typeof v !== "string" || !v.length || v.length > 256) reject();
-        return v;
-      };
-      const sort = value("sort") ?? key,
-        direction = value("direction") ?? "asc";
-      if (
-        ![key, ...fields].includes(sort) ||
-        !["asc", "desc"].includes(direction)
-      )
-        reject();
+      if ((!fields.includes(sort) && sort !== key) || !["asc", "desc"].includes(direction)) reject();
       const where = { ...scope };
-      for (const [fieldParam, inputParam, contains] of [
-        ["searchField", "search", true],
-        ["filterField", "filterValue", false],
-      ]) {
-        const field = value(fieldParam),
-          input = value(inputParam);
-        if ((field === null) !== (input === null)) reject();
-        if (field !== null) {
-          if (!fields.includes(field)) reject();
-          if (contains && ![undefined, "String"].includes(types[field]))
-            reject();
-          const condition = contains
-            ? { [field]: { contains: input } }
-            : { [field]: scalar(input, types[field]) };
-          (where.AND ??= []).push(condition);
-        }
+      if(query.recordId!==undefined)where[key]=scalar(query.recordId,types[key]);
+      for (const [name, value] of Object.entries(query)) {
+        if (!name.startsWith("filter.")) continue;
+        const field = name.slice(7);
+        if (!fields.includes(field) || typeof value !== "string" || value.length > 512) reject();
+        if (form[field]?.options?.length && !form[field].options.includes(value)) reject();
+        where[field] = scalar(value, types[field]);
       }
-      const rows = await model.findMany({
+      const search = query.search;
+      if (search !== undefined) {
+        if (typeof search !== "string" || search.length > 200) reject();
+        const searchable = fields.filter((field) => (!query.searchField||field===query.searchField)&&!["number", "date", "toggle", "file", "image"].includes(form[field]?.type));
+        if (search.trim() && searchable.length) where.OR = searchable.map((field) => ({ [field]: { contains: search.trim() } }));
+      }
+      const args = {
         select,
         where,
-        orderBy:
-          sort === key
-            ? { [key]: direction }
-            : [{ [sort]: direction }, { [key]: "asc" }],
+        orderBy: sort === key ? { [sort]: direction } : [{ [sort]: direction }, { [key]: "asc" }],
         skip,
         ...(take ? { take } : {}),
-      });
-      return rows.map((r) => ({
+      };
+      const [data, total] = await Promise.all([
+        model.findMany(args),
+        query.meta === "1" ? model.count({ where }) : Promise.resolve(undefined),
+      ]);
+      const rows = data.map((r) => ({
         id: String(r[key]),
         values: fields.map((f) =>
           r[f] instanceof Date
@@ -123,6 +114,7 @@ export function prismaCrud(
             : String(r[f] ?? ""),
         ),
       }));
+      return query.meta === "1" ? { rows, total, offset: skip, limit: take } : rows;
     }
     if (!["POST", "PUT", "DELETE"].includes(method)) reject(405);
     const where = { ...scope };
@@ -166,13 +158,20 @@ export function prismaCrud(
         throw err;
       }
     }
+    const occurredAt = new Date().toISOString();
+    const operation = method === "POST" ? "create" : method === "PUT" ? "update" : "delete";
     await audit({
-      time: new Date().toISOString(),
-      actor: user.id,
-      tenant: scope[tenantField] ?? null,
+      version: 1,
+      occurredAt,
+      actor: String(user.id),
+      tenant: tenantField ? scope[tenantField] ?? null : null,
       resource,
+      operation,
+      recordId: String(id),
+      // Keep the original names while existing consumers move to the v1 event fields.
+      time: occurredAt,
       method,
-      id,
+      id: String(id),
     });
   };
 }

@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Globalization;
+using System.Threading;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,13 +15,17 @@ using Microsoft.Extensions.DependencyInjection;
 namespace PanelKit;
 
 public sealed class EntityCrud<TContext> where TContext:DbContext {
-    private Func<object,Task> auditSink;
-    public EntityCrud<TContext> Audit(Func<object,Task> sink){auditSink=sink??throw new ArgumentNullException(nameof(sink));return this;}
     private readonly JsonNode config;
     private readonly Func<HttpContext,string> tenant;
+    private Func<AuditEvent,CancellationToken,Task> audit;
+    public void Audit(Func<object,Task> sink){
+        audit=(e,_)=>sink(new {actor=e.Actor,resource=e.Resource,id=e.RecordId,time=e.OccurredAt,tenant=e.Tenant,method=e.Operation switch{"create"=>"POST","update"=>"PUT",_=>"DELETE"}});
+    }
     private readonly Dictionary<string,Func<HttpContext,JsonElement?,Task<object>>> mappings=new();
-    public EntityCrud(Panel panel,Func<HttpContext,string> tenant=null){
+    public EntityCrud(Panel panel,Func<HttpContext,string> tenant=null,
+        Func<AuditEvent,CancellationToken,Task> audit=null){
         config=JsonNode.Parse(panel.Json());this.tenant=tenant;
+        this.audit=audit??((eventData,_)=>{Console.WriteLine(JsonSerializer.Serialize(eventData));return Task.CompletedTask;});
     }
     private static BadHttpRequestException Failure(int status=400)=>new("PanelKit operation rejected",status);
     private static object ConvertValue(Type type,string value,bool optional){
@@ -55,41 +60,62 @@ public sealed class EntityCrud<TContext> where TContext:DbContext {
                     if(!int.TryParse(ctx.Request.Query[name],out var n)||n<min||n>max)throw Failure();
                     return n;
                 }
-                string Param(string name){
-                    if(!ctx.Request.Query.TryGetValue(name,out var values))return null;
-                    if(values.Count!=1||string.IsNullOrEmpty(values[0])||values[0].Length>256)throw Failure();
-                    return values[0];
+                bool metadata=ctx.Request.Query["meta"]=="1";
+                int offset=Read("offset",0,0,int.MaxValue),limit=Read("limit",metadata?25:0,1,100);
+                if(ctx.Request.Query.TryGetValue("recordId",out var requested)){
+                    if(requested.Count!=1)throw Failure();
+                    var pk=ConvertValue(key.PropertyType,requested[0],false);
+                    var p=Expression.Parameter(typeof(TEntity));
+                    query=query.Where(Expression.Lambda<Func<TEntity,bool>>(Expression.Equal(Expression.Property(p,key),Expression.Constant(pk,key.PropertyType)),p));
                 }
-                var sort=Param("sort")??key.Name;var direction=Param("direction")??"asc";
-                if(sort!=key.Name&&!fields.Contains(sort)||direction is not ("asc" or "desc"))throw Failure();
-                foreach(var pair in new[]{("searchField","search"),("filterField","filterValue")}){
-                    var field=Param(pair.Item1);var value=Param(pair.Item2);
-                    if((field==null)!=(value==null))throw Failure();
-                    if(field!=null){
-                        if(!fields.Contains(field))throw Failure();
-                        var property=props.Single(p=>p.Name==field);
-                        var argument=Expression.Parameter(typeof(TEntity),"row");
-                        var member=Expression.Property(argument,property);
-                        Expression condition;
-                        if(pair.Item1=="searchField"){
-                            if(property.PropertyType!=typeof(string))throw Failure();
-                            condition=Expression.AndAlso(Expression.NotEqual(member,Expression.Constant(null,typeof(string))),
-                                Expression.Call(member,typeof(string).GetMethod("Contains",new[]{typeof(string)}),Expression.Constant(value)));
-                        }else condition=Expression.Equal(member,Expression.Convert(Expression.Constant(ConvertValue(property.PropertyType,value,false)),property.PropertyType));
-                        query=query.Where(Expression.Lambda<Func<TEntity,bool>>(condition,argument));
+                string sort=ctx.Request.Query["sort"].FirstOrDefault()??key.Name;
+                string order=ctx.Request.Query["order"].FirstOrDefault()??ctx.Request.Query["direction"].FirstOrDefault()??"asc";
+                if(sort!=key.Name&&!fields.Contains(sort)||order is not ("asc" or "desc"))throw Failure();
+                var target=ctx.Request.Query["searchField"].FirstOrDefault();
+                if(target!=null&&(!fields.Contains(target)||!ctx.Request.Query.ContainsKey("search")))throw Failure();
+                var legacy=ctx.Request.Query["filterField"].FirstOrDefault();
+                if(legacy!=null||ctx.Request.Query.ContainsKey("filterValue")){
+                    if(legacy==null||!fields.Contains(legacy)||!ctx.Request.Query.ContainsKey("filterValue"))throw Failure();
+                    var prop=props[Array.IndexOf(fields,legacy)];
+                    var val=ConvertValue(prop.PropertyType,ctx.Request.Query["filterValue"].ToString(),false);
+                    var arg=Expression.Parameter(typeof(TEntity));
+                    query=query.Where(Expression.Lambda<Func<TEntity,bool>>(Expression.Equal(Expression.Property(arg,prop),Expression.Convert(Expression.Constant(val),prop.PropertyType)),arg));
+                }
+                foreach(var pair in ctx.Request.Query.Where(p=>p.Key.StartsWith("filter.",StringComparison.Ordinal))){
+                    var field=pair.Key[7..];if(!fields.Contains(field)||pair.Value.Count!=1)throw Failure();
+                    var raw=pair.Value[0];if(raw==null||raw.Length>512)throw Failure();if(string.IsNullOrWhiteSpace(raw))continue;
+                    var property=props[Array.IndexOf(fields,field)];var spec=form[field];
+                    if(raw!=""&&spec["options"] is JsonArray choices&&!choices.Any(x=>x.ToString()==raw))throw Failure();
+                    var value=ConvertValue(property.PropertyType,raw,spec["optional"]?.GetValue<bool>()==true);
+                    var param=Expression.Parameter(typeof(TEntity));
+                    var equal=Expression.Equal(Expression.Property(param,property),Expression.Convert(Expression.Constant(value),property.PropertyType));
+                    query=query.Where(Expression.Lambda<Func<TEntity,bool>>(equal,param));
+                }
+                var search=ctx.Request.Query["search"].FirstOrDefault();
+                if(search!=null){
+                    if(search.Length>200)throw Failure();
+                    if(!string.IsNullOrWhiteSpace(search)){
+                        var param=Expression.Parameter(typeof(TEntity));Expression predicate=null;
+                        foreach(var property in props.Where(p=>p.PropertyType==typeof(string)&&(target==null||target==p.Name))){
+                            var contains=Expression.Call(Expression.Property(param,property),typeof(string).GetMethod(nameof(string.Contains),new[]{typeof(string)}),Expression.Constant(search.Trim()));
+                            predicate=predicate==null?contains:Expression.OrElse(predicate,contains);
+                        }
+                        if(predicate!=null)query=query.Where(Expression.Lambda<Func<TEntity,bool>>(predicate,param));
                     }
                 }
-                var ordered=direction=="desc"?query.AsNoTracking().OrderByDescending(x=>EF.Property<object>(x,sort)):
-                    query.AsNoTracking().OrderBy(x=>EF.Property<object>(x,sort));
-                query=(sort==key.Name?ordered:ordered.ThenBy(x=>EF.Property<object>(x,key.Name))).Skip(Read("offset",0,0,int.MaxValue));
-                int limit=Read("limit",0,1,100);
+                query=query.AsNoTracking();
+                long total=metadata?await query.LongCountAsync(ctx.RequestAborted):0L;
+                IOrderedQueryable<TEntity> ordered=order=="asc"?query.OrderBy(x=>EF.Property<object>(x,sort)):query.OrderByDescending(x=>EF.Property<object>(x,sort));
+                if(sort!=key.Name)ordered=ordered.ThenBy(x=>EF.Property<object>(x,key.Name));
+                query=ordered.Skip(offset);
                 if(limit>0)query=query.Take(limit);
                 var rows=await query.ToListAsync(ctx.RequestAborted);
                 string Display(object v)=>v switch {
                     DateOnly d=>d.ToString("yyyy-MM-dd"),bool b=>b?"true":"false",
                     _=>Convert.ToString(v,CultureInfo.InvariantCulture)??""
                 };
-                return rows.Select(x=>new {id=Display(key.GetValue(x)),values=props.Select(p=>Display(p.GetValue(x))).ToArray()}).ToArray();
+                var result=rows.Select(x=>new {id=Display(key.GetValue(x)),values=props.Select(p=>Display(p.GetValue(x))).ToArray()}).ToArray();
+                return metadata?(object)new {rows=result,total,offset,limit}:result;
             }
             if(!body.HasValue||method is not ("POST" or "PUT" or "DELETE"))throw Failure();
             var b=body.Value;
@@ -120,8 +146,10 @@ public sealed class EntityCrud<TContext> where TContext:DbContext {
                 }
             }
             await db.SaveChangesAsync(ctx.RequestAborted);
-            var auditEvent=new{time=DateTimeOffset.UtcNow,actor=ctx.User.Identity?.Name,tenant=scope,resource,method,id=key.GetValue(item)};
-            if(auditSink!=null)await auditSink(auditEvent);else Console.WriteLine(JsonSerializer.Serialize(auditEvent));
+            await audit(new AuditEvent(1,DateTimeOffset.UtcNow,
+                ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value??ctx.User.Identity?.Name??"",
+                scope,resource,method=="POST"?"create":method=="PUT"?"update":"delete",
+                Convert.ToString(key.GetValue(item),CultureInfo.InvariantCulture)??""),ctx.RequestAborted);
             return null;
         });
         return this;

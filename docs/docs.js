@@ -696,7 +696,7 @@ export function Catalog(){
       ) +
       h("Measure large datasets") +
       p(
-        'The React package handles fetching and rendering. Your server controls cache isolation, invalidation, database indexing and exports. <a href="performance.html">Read the 100,000 and one million order measurements</a>.',
+        'The React package handles fetching and rendering. Your server controls cache isolation, invalidation, database indexing and exports. <a href="platform.html">Platform guide and local benchmarks</a> · <a href="performance.html">Read the 100,000 and one million order measurements</a>.',
       )
     );
 

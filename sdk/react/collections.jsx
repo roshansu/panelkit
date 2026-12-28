@@ -1,9 +1,13 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { Button, Icon, Select, FileUpload, TextInput } from "./ui.jsx";
+import React, { useState,useEffect } from "react";
+import { Button, Icon, Select, FileUpload, TextInput, usePanel } from "./ui.jsx";
 import { Pagination } from "./core.js";
 const getId = (r) => r.id;
-export function Table({
+export function Table(props){
+  if(!props.server && (props.exportable || props.viewKey))return <SavedTable {...props}/>;
+  return <QueryTable {...props}/>;
+}
+function SavedTable({
   rows,
   columns,
   rowKey = getId,
@@ -320,6 +324,337 @@ export function Table({
     </div>
   );
 }
+
+function QueryTable({
+  rows,
+  columns,
+  rowKey = getId,
+  onRowClick,
+  onSort,
+  server,
+  onQueryChange,
+  sortable = false,
+  searchable = false,
+  filters = [],
+  stacked = false,
+  paginated = false,
+  pageSize = 10,
+  bulkActions = [],
+  empty,
+  sortIcon,
+  className = "",
+  ...props
+}) {
+  const { t } = usePanel();
+  empty ??= t?.("table.empty", "No records found") ?? "No records found";
+  const [q, search] = useState(""),
+    [filter, apply] = useState({}),
+    [sort, setSort] = useState(null),
+    [page, setPage] = useState(0),
+    [selected, select] = useState([]);
+  const cols = columns.map((c) =>
+    typeof c === "string" ? { key: c, label: c } : c,
+  );
+  const get = (r, c) => (c.value ? c.value(r) : r[c.key]);
+  let visible = server ? rows : searchable || filters.length
+      ? rows.filter(
+          (r) =>
+            (!q ||
+              cols.some((c) =>
+                String(get(r, c) ?? "")
+                  .toLowerCase()
+                  .includes(q.toLowerCase()),
+              )) &&
+            filters.every(
+              (f) => !filter[f.key] || String(r[f.key]) === filter[f.key],
+            ),
+        )
+      : rows;
+  if (sort && !onSort && !server) {
+    const c = cols.find((c) => c.key === sort.key);
+    if (c)
+      visible = [...visible].sort(
+        (a, b) =>
+          String(get(a, c) ?? "").localeCompare(
+            String(get(b, c) ?? ""),
+            undefined,
+            { numeric: true },
+          ) * sort.d,
+      );
+  }
+  const n = server?.total ?? visible.length,
+    size = Math.max(1, server?.pageSize ?? pageSize),
+    p = server?.page ?? Math.min(page, Math.max(0, Math.ceil(n / size) - 1));
+  if (paginated && !server) visible = visible.slice(p * size, p * size + size);
+  const ids = visible.map(rowKey),
+    chosen = visible.filter((r) => selected.includes(rowKey(r)));
+  function reset() {
+    setPage(0);
+    select([]);
+  }
+  function notifyQuery(next = {}) {
+    if (!server) return;
+    const nextSort = next.sort ?? sort;
+    onQueryChange?.({
+      search: next.search ?? q,
+      filters: next.filters ?? filter,
+      sort: nextSort ? { field: String(nextSort.key), order: nextSort.d === 1 ? "asc" : "desc" } : null,
+      page: next.page ?? 0,
+      pageSize: size,
+    });
+  }
+  return (
+    <div {...props} className={"scroll " + className}>
+      {(searchable ||
+        filters.length > 0 ||
+        (bulkActions.length > 0 && chosen.length > 0)) && (
+        <div className="pk-row filters">
+          {searchable && (
+            <TextInput
+              type="search"
+              aria-label={t?.("table.searchLabel", "Search rows") ?? "Search rows"}
+              placeholder={t?.("table.search", "Search…") ?? "Search…"}
+              value={q}
+              onChange={(e) => {
+                search(e.target.value);
+                reset();
+                notifyQuery({ search: e.target.value });
+              }}
+            />
+          )}
+          {filters.map((f) => (
+            <Select
+              key={f.key}
+              aria-label={f.label}
+              value={filter[f.key] ?? ""}
+              onChange={(e) => {
+                const next = { ...filter, [f.key]: e.target.value };
+                apply(next);
+                reset();
+                notifyQuery({ filters: next });
+              }}
+              options={[{ value: "", label: f.label }, ...f.options]}
+            />
+          ))}
+          {bulkActions.map((a) => (
+            <Button
+              type="button"
+              key={a.label}
+              disabled={!chosen.length}
+              onClick={() => {
+                a.run(chosen);
+                select([]);
+              }}
+            >
+              {a.label} ({chosen.length})
+            </Button>
+          ))}
+        </div>
+      )}
+      <table className={stacked ? "pk-stacked" : undefined}>
+        <thead>
+          <tr>
+            {bulkActions.length > 0 && (
+              <th>
+                <input
+                  aria-label="Select page"
+                  type="checkbox"
+                  checked={!!ids.length && chosen.length === ids.length}
+                  onChange={(e) => select(e.target.checked ? ids : [])}
+                />
+              </th>
+            )}
+            {cols.map((c) => (
+              <th
+                key={c.key}
+                aria-sort={
+                  sort?.key === c.key
+                    ? sort.d === 1
+                      ? "ascending"
+                      : "descending"
+                    : undefined
+                }
+              >
+                {(sortable || onSort || (server && onQueryChange)) && c.sortable !== false ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const d = sort?.key === c.key ? -sort.d : 1;
+                      setSort({ key: c.key, d });
+                      reset();
+                      onSort?.(c.key, d);
+                      notifyQuery({ sort: { key: c.key, d } });
+                    }}
+                  >
+                    {c.label ?? c.key}
+                    {sortIcon ?? <Icon name="sort" fallback="↕" />}
+                  </button>
+                ) : (
+                  (c.label ?? c.key)
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((r) => (
+            <tr
+              key={rowKey(r)}
+              tabIndex={onRowClick ? 0 : undefined}
+              onClick={(e) => {
+                if (!e.target.closest("input,button,a,select,textarea,label"))
+                  onRowClick?.(r);
+              }}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && e.key === "Enter")
+                  onRowClick?.(r);
+              }}
+            >
+              {bulkActions.length > 0 && (
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={"Select " + rowKey(r)}
+                    checked={selected.includes(rowKey(r))}
+                    onChange={(e) =>
+                      select(
+                        e.target.checked
+                          ? [...selected, rowKey(r)]
+                          : selected.filter((k) => k !== rowKey(r)),
+                      )
+                    }
+                  />
+                </td>
+              )}
+              {cols.map((c) => (
+                <td key={c.key}>
+                  {stacked && (
+                    <span aria-hidden="true" className="pk-cell-label">
+                      {typeof c.label === "string" ? c.label : c.key}
+                    </span>
+                  )}
+                  {c.render ? c.render(r, get(r, c)) : get(r, c)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!visible.length && <p className="empty">{empty}</p>}
+      {paginated && (
+        <Pagination
+          page={p}
+          total={n}
+          size={size}
+          onChange={(i) => {
+            setPage(i);
+            select([]);
+            notifyQuery({ page: i });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export function RelationshipManager({
+  title,
+  rows = [],
+  columns = [],
+  total = rows.length,
+  page = 0,
+  pageSize = 10,
+  filters = [],
+  onQueryChange,
+  onAttach,
+  onCreate,
+  onEdit,
+  onDetach,
+  onDelete,
+  empty,
+  className = "",
+}) {
+  const { t } = usePanel();
+  title ??= t?.("relationship.title", "Related records") ?? "Related records";
+  empty ??= t?.("relationship.empty", "No related records found") ?? "No related records found";
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (callback, row) => {
+    if (!callback || pending) return;
+    setPending(true);
+    setError("");
+    try {
+      await callback(row);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Relationship action failed");
+    } finally {
+      setPending(false);
+    }
+  };
+  const actionColumn = {
+    key: "__panelkit_actions",
+    label: t?.("actions.label", "Actions") ?? "Actions",
+    sortable: false,
+    render: (row) => (
+      <div className="pk-row">
+        {onEdit && <Button type="button" disabled={pending} onClick={() => run(onEdit, row)}>{t?.("actions.edit", "Edit") ?? "Edit"}</Button>}
+        {onDetach && <Button type="button" disabled={pending} onClick={() => run(onDetach, row)}>{t?.("relationship.detach", "Detach") ?? "Detach"}</Button>}
+        {onDelete && <Button type="button" className="danger" disabled={pending} onClick={() => run(onDelete, row)}>{t?.("actions.delete", "Delete") ?? "Delete"}</Button>}
+      </div>
+    ),
+  };
+  return (
+    <section className={`pk-relationship-manager ${className}`} aria-label={title}>
+      <header className="pk-row">
+        <h2>{title}</h2>
+        {onAttach && <Button type="button" disabled={pending} onClick={() => run(onAttach)}>{t?.("relationship.attach", "Attach existing") ?? "Attach existing"}</Button>}
+        {onCreate && <Button type="button" disabled={pending} onClick={() => run(onCreate)}>{t?.("relationship.create", "Create related") ?? "Create related"}</Button>}
+      </header>
+      {error && <p role="alert">{error}</p>}
+      <Table
+        rows={rows}
+        columns={onEdit || onDetach || onDelete ? [...columns, actionColumn] : columns}
+        sortable={Boolean(onQueryChange)}
+        searchable={Boolean(onQueryChange)}
+        filters={filters}
+        paginated={Boolean(onQueryChange)}
+        server={onQueryChange ? { total, page, pageSize } : undefined}
+        onQueryChange={onQueryChange}
+        empty={empty}
+      />
+    </section>
+  );
+}
+
+export function AuditLog({ events = [], empty, className = "", ...props }) {
+  const { t } = usePanel();
+  const label = (key, fallback) => t?.(`audit.${key}`, fallback) ?? fallback;
+  const columns = [
+    { key: "occurredAt", label: label("time", "Time"), value: (event) => event.occurredAt ?? event.time ?? "" },
+    { key: "actor", label: label("actor", "Actor") },
+    { key: "operation", label: label("operation", "Operation") },
+    { key: "resource", label: label("resource", "Resource") },
+    { key: "recordId", label: label("record", "Record"), value: (event) => event.recordId ?? event.id ?? "" },
+    { key: "changes", label: label("changes", "Changes"), sortable: false, render: (event) => {
+      if (event.before === undefined && event.after === undefined) return "—";
+      return <details className="pk-audit-details">
+        <summary>{label("viewChanges", "View changes")}</summary>
+        <div className="pk-audit-diff">
+          {event.before !== undefined && <div key="before"><strong>{label("before", "Before")}</strong><pre>{JSON.stringify(event.before, null, 2)}</pre></div>}
+          {event.after !== undefined && <div key="after"><strong>{label("after", "After")}</strong><pre>{JSON.stringify(event.after, null, 2)}</pre></div>}
+        </div>
+      </details>;
+    } },
+  ];
+  const rows = events.map((event, index) => ({
+    ...event,
+    id: event.id ?? `${event.occurredAt ?? event.time ?? "event"}:${event.resource ?? ""}:${event.recordId ?? event.id ?? index}:${index}`,
+  }));
+  return <section {...props} className={`pk-audit-log ${className}`} aria-label={label("title", "Audit history")}>
+    <Table rows={rows} columns={columns} empty={empty ?? label("empty", "No audit events")} />
+  </section>;
+}
+
 export function Calendar({
   value,
   onChange,
@@ -328,6 +663,8 @@ export function Calendar({
   renderDay,
   ...props
 }) {
+  const { locale: panelLocale } = usePanel();
+  locale ??= panelLocale ?? "en-US";
   const [cursor, set] = useState(
     () => new Date(value ? value + "T12:00:00" : Date.now()),
   );
@@ -582,10 +919,12 @@ export function FormBuilder({
     </div>
   );
 }
-export function SchemaFields({ fields, renderField, ...props }) {
+export function SchemaFields({ fields, renderField, view, role, ...props }) {
+  const operation = view === "list" || view === "detail" ? "read" : view === "create" ? "create" : view === "edit" ? "update" : view === "filter" ? "filter" : undefined;
+  const visibleFields = view ? fields.filter((field) => field.views?.[view] !== false && (!role || !operation || !field.access?.[operation] || field.access[operation].includes(role))) : fields;
   return (
     <div {...props} className={"fields " + (props.className || "")}>
-      {fields.map((f) => {
+      {visibleFields.map((f) => {
         const Input =
           f.type === "select"
             ? Select

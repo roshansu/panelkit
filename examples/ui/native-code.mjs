@@ -31,8 +31,6 @@ export function tree(name, p) {
           rows,
           columns: ["name", "status", "price"],
           stacked: p.stacked,
-          exportable: p.exportable,
-          ...(p.rememberView ? { viewKey: "demo.products" } : {}),
           pageSize: p.pageSize,
           searchable: p.searchable,
           sortable: p.sortable,
@@ -258,6 +256,87 @@ export function tree(name, p) {
             },
           ],
         });
+      case "StoreBrand":
+        return node("Navbar", { title: p.brand, caption: p.caption });
+      case "ProductImage":
+        return node("MediaManager", {
+          items: [
+            {
+              id: "product",
+              name: p.alt,
+              src:
+                "data:image/svg+xml," +
+                encodeURIComponent(
+                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140"><rect width="180" height="140" rx="16" fill="#edf2ff"/><path d="M55 37h60v52a21 21 0 0 1-21 21H76a21 21 0 0 1-21-21z" fill="#5b66d6"/></svg>',
+                ),
+            },
+          ],
+        });
+      case "Money":
+        return node("StatCard", {
+          title: "Revenue",
+          value: new Intl.NumberFormat(p.locale, {
+            style: "currency",
+            currency: p.currency,
+            notation: p.compact ? "compact" : "standard",
+            maximumFractionDigits: 2,
+          }).format(p.value),
+        });
+      case "StatusBadge":
+        return node("Badge", { value: p.value });
+      case "PeriodSelector":
+        return node("Select", {
+          label: p.label,
+          options: ["7", "14", "30"],
+          initial: String(p.value),
+        });
+      case "SelectionToolbar":
+        return node("Table", {
+          rows,
+          columns: ["name", "status", "price"],
+          bulkActions: ["Export selected", "Archive"].slice(
+            0,
+            p.showArchive === false ? 1 : 2,
+          ),
+        });
+      case "CsvExportButton":
+        return node("Button", {
+          label: p.label,
+          event: "export-csv",
+          value: { filename: p.filename, rows: p.rowCount },
+        });
+      case "CommandPalette":
+        return node("Modal", {
+          title: p.title,
+          trigger: "Open quick search",
+          text: "Orders · Products · Customers",
+        });
+      case "SignInPanel":
+        return node(
+          "Form",
+          { heading: p.title, submitLabel: "Sign in" },
+          node("TextInput", { name: "username", label: "Username" }),
+          node("TextInput", {
+            name: "password",
+            label: "Password",
+            type: "password",
+          }),
+        );
+      case "AdminLoginPage":
+        return node(
+          "AdminPanel",
+          { brand: p.brand },
+          node(
+            "Form",
+            { heading: p.title, submitLabel: "Sign in" },
+            node("TextInput", { name: "username", label: "Email or username" }),
+            node("TextInput", {
+              name: "password",
+              label: "Password",
+              type: "password",
+            }),
+          ),
+        );
       case "useResource":
         return node(name, { ...props, data: { name: "Trail mug", price: 24 } });
       default:
@@ -269,7 +348,7 @@ export function tree(name, p) {
   return [root];
 }
 export const dependency =
-  "<dependency>\n  <groupId>io.github.roshansu</groupId>\n  <artifactId>panelkit-spring</artifactId>\n  <version>2.2.0</version>\n</dependency>";
+  "<dependency>\n  <groupId>io.github.roshansu</groupId>\n  <artifactId>panelkit-spring</artifactId>\n  <version>1.9.0</version>\n</dependency>";
 export const pom = `<project xmlns="http://maven.apache.org/POM/4.0.0">
   <modelVersion>4.0.0</modelVersion>
   <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>3.5.16</version><relativePath/></parent>
@@ -280,7 +359,7 @@ export const pom = `<project xmlns="http://maven.apache.org/POM/4.0.0">
 </project>`;
 export const project = `<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><PackageReference Include="PanelKit" Version="2.2.0" /></ItemGroup>
+  <ItemGroup><PackageReference Include="PanelKit" Version="1.9.0" /></ItemGroup>
 </Project>`;
 export const javaFile = "src/main/java/demo/Demo.java";
 export function nativeSource(lang, nodes) {

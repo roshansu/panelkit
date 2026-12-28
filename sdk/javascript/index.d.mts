@@ -16,12 +16,15 @@ export class Field {
   required(): this;
   optional(): this;
   belongsTo(resource: string): this;
+  views(views: Partial<Record<"list" | "detail" | "create" | "edit" | "filter", boolean>>): this;
+  access(access: Partial<Record<"read" | "create" | "update" | "filter", ("admin" | "editor" | "viewer")[]>>): this;
   options(...values: string[]): this;
 }
 export class Resource {
   static make(name: string): Resource;
   form(...fields: Field[]): this;
   roles(...roles: ("admin" | "editor" | "viewer")[]): this;
+  permissions(permissions: Partial<Record<"read" | "create" | "update" | "delete", ("admin" | "editor" | "viewer")[]>>): this;
   existing(key: string, writable?: boolean): this;
   action(label: string, field: string, value: string): this;
   widget(

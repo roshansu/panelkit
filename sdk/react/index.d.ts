@@ -1,4 +1,4 @@
-import type { ReactNode, ReactElement } from "react";
+import type { ReactNode, ReactElement, ChangeEvent, ReactEventHandler } from "react";
 export function useResource<T = unknown>(
   url: string | null,
   options?: { revision?: string | number; delay?: number },
@@ -8,6 +8,87 @@ export function useResource<T = unknown>(
   loading: boolean;
   refresh: () => void;
 };
+export type ResourceRecord = { id: string; values: string[] };
+export type ResourcePage = {
+  rows: ResourceRecord[];
+  total: number;
+  offset: number;
+  limit: number;
+};
+export type DataQuery = {
+  search?: string;
+  filters?: Record<string, string | number | boolean | null | undefined>;
+  sort?: { field: string; order: "asc" | "desc" } | null;
+  page?: number;
+  pageSize?: number;
+  signal?: AbortSignal;
+};
+export type PanelKitDataProvider = {
+  request(path: string, options?: { method?: string; body?: unknown; signal?: AbortSignal }): Promise<unknown>;
+  list(resource: string, query?: DataQuery): Promise<ResourcePage>;
+  get(resource:string,id:string|number,options?:{signal?:AbortSignal}):Promise<unknown>;
+  create(resource: string, values: string[], options?: { signal?: AbortSignal }): Promise<unknown>;
+  update(resource: string, id: string | number, values: string[], options?: { signal?: AbortSignal }): Promise<unknown>;
+  remove(resource: string, id: string | number, options?: { signal?: AbortSignal }): Promise<unknown>;
+  action(resource: string, callback: string, id: string | number, payload?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+  resourceAction(resource: string, callback: string, payload?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+  bulkAction(resource: string, callback: string, ids: (string | number)[], payload?: Record<string, unknown>, options?: {
+    signal?: AbortSignal;
+    atomic?: boolean;
+    onProgress?: (progress: { completed: number; total: number; id: string; succeeded: number; failed: number }) => void;
+  }): Promise<{ succeeded: string[]; failed: { id: string; error: unknown }[] }>;
+};
+export function createDataProvider(options?: {
+  baseUrl?: string;
+  fetcher?: typeof fetch;
+  credentials?: RequestCredentials;
+  headers?: HeadersInit | (() => HeadersInit);
+}): PanelKitDataProvider;
+export type GraphQLOperation = {
+  document: string;
+  variables?: Record<string, unknown>;
+  select?: (data: unknown) => unknown;
+};
+export type GraphQLProvider = PanelKitDataProvider & {
+  request(document: string, options?: { variables?: Record<string, unknown>; signal?: AbortSignal }): Promise<unknown>;
+  get(resource: string, id: string | number, options?: { signal?: AbortSignal }): Promise<unknown>;
+};
+export function createGraphQLProvider(options: {
+  endpoint: string;
+  fetcher?: typeof fetch;
+  credentials?: RequestCredentials;
+  headers?: HeadersInit | (() => HeadersInit);
+  operations: Record<string, (input: Record<string, unknown>) => GraphQLOperation>;
+}): GraphQLProvider;
+export function withQueryCache(provider: PanelKitDataProvider, options?: {
+  ttlMs?: number;
+  now?: () => number;
+}): PanelKitDataProvider & {
+  seed(resource: string, query: DataQuery, value: ResourcePage): void;
+  invalidate(resource?: string): void;
+};
+export function subscribeToEvents<T = unknown>(url: string, options: {
+  onEvent: (event: T) => void;
+  onError?: (error: unknown) => void;
+  EventSourceType?: typeof EventSource;
+  withCredentials?: boolean;
+}): () => void;
+export type RelationshipProvider = {
+  list(query?: DataQuery): Promise<ResourcePage>;
+  attach(relatedId: string | number | string[], payload?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+  deleteRelated(relatedId: string | number | string[], payload?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+  detach(relatedId: string | number | string[], payload?: Record<string, unknown>, options?: { signal?: AbortSignal }): Promise<unknown>;
+};
+export function createRelationshipProvider(options: {
+  provider: PanelKitDataProvider;
+  parentResource: string;
+  parentId: string | number | string[];
+  relatedResource: string;
+  foreignKey: string;
+  attachAction: string;
+  detachAction: string;
+  deleteAction?: string;
+}): RelationshipProvider;
 export function Pagination(props: {
   previous?: ReactNode;
   next?: ReactNode;
@@ -38,6 +119,9 @@ type Custom<P> = Omit<Div, keyof P> & P;
 type Config = {
   brand?: ReactNode;
   theme?: string;
+  locale?: string;
+  messages?: Record<string, string>;
+  t?: (key: string, fallback?: string) => string;
   tokens?: Record<string, string | number>;
   icons?: Record<string, ElementType>;
   classes?: Record<string, string>;
@@ -182,13 +266,21 @@ export function Table<T>(
     rowKey?: (row: T) => string | number;
     onRowClick?: (row: T) => void;
     onSort?: (key: string | number, direction: 1 | -1) => void;
+    server?: { total: number; page: number; pageSize: number };
+    onQueryChange?: (query: {
+      search: string;
+      filters: Record<string, string>;
+      sort: { field: string; order: "asc" | "desc" } | null;
+      page: number;
+      pageSize: number;
+    }) => void;
     sortable?: boolean;
     searchable?: boolean;
     filters?: { key: string; label: string; options: Option[] }[];
     stacked?: boolean;
-    viewKey?: string;
-    exportable?: boolean;
-    exportFilename?: string;
+    exportable?:boolean;
+    exportFilename?:string;
+    viewKey?:string;
     paginated?: boolean;
     pageSize?: number;
     bulkActions?: { label: string; run: (rows: T[]) => void }[];
@@ -196,6 +288,46 @@ export function Table<T>(
     sortIcon?: ReactNode;
   }>,
 ): ReactElement;
+export function RelationshipManager<T>(props: {
+  title?: string;
+  rows: T[];
+  columns: (Column<T> | string)[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  filters?: { key: string; label: string; options: Option[] }[];
+  onQueryChange?: (query: {
+    search: string;
+    filters: Record<string, string>;
+    sort: { field: string; order: "asc" | "desc" } | null;
+    page: number;
+    pageSize: number;
+  }) => void;
+  onAttach?: () => void | Promise<void>;
+  onCreate?: () => void | Promise<void>;
+  onEdit?: (row: T) => void | Promise<void>;
+  onDetach?: (row: T) => void | Promise<void>;
+  onDelete?: (row: T) => void | Promise<void>;
+  empty?: ReactNode;
+  className?: string;
+}): ReactElement;
+export type AuditEventRecord = {
+  id?: string;
+  recordId?: string;
+  occurredAt?: string;
+  time?: string;
+  actor?: string;
+  operation?: string;
+  resource?: string;
+  before?: unknown;
+  after?: unknown;
+  [key: string]: unknown;
+};
+export function AuditLog(props: {
+  events?: AuditEventRecord[];
+  empty?: ReactNode;
+  className?: string;
+} & Props<"section">): ReactElement;
 type Entry = { title: string; date: string };
 export const Calendar: Component<
   Custom<{
@@ -232,6 +364,8 @@ export type FieldDefinition = {
   type: string;
   required?: boolean;
   options?: string[];
+  views?: Partial<Record<"list" | "detail" | "create" | "edit" | "filter", boolean>>;
+  access?: Partial<Record<"read" | "create" | "update" | "filter", ("admin" | "editor" | "viewer")[]>>;
 };
 export const FormBuilder: Component<
   Custom<{
@@ -244,6 +378,8 @@ export const SchemaFields: Component<
   Div & {
     fields: FieldDefinition[];
     renderField?: (field: FieldDefinition) => ReactNode;
+    view?: "list" | "detail" | "create" | "edit" | "filter";
+    role?: "admin" | "editor" | "viewer";
   }
 >;
 
@@ -261,3 +397,143 @@ export const DonutChart: Component<
     onSelect?: (item: Segment) => void;
   }>
 >;
+export const StoreBrand: Component<
+  Div & { brand: ReactNode; mark?: ReactNode; caption?: ReactNode }
+>;
+export const ProductImage: Component<
+  Omit<Div, "onError"> & {
+    src?: string;
+    alt?: string;
+    fallback?: ReactNode;
+    aspectRatio?: string;
+    fit?: "cover" | "contain" | "fill";
+    onError?: ReactEventHandler<HTMLImageElement>;
+  }
+>;
+export const Money: Component<
+  Props<"span"> & {
+    value: number | string | null | undefined;
+    currency?: string;
+    locale?: string;
+    compact?: boolean;
+  }
+>;
+export const StatusBadge: Component<
+  Props<"span"> & {
+    value: string;
+    tone?: "neutral" | "success" | "warning" | "danger";
+  }
+>;
+export const PeriodSelector: Component<
+  Omit<Props<"label">, "onChange"> & {
+    value: string | number;
+    options?: (string | number | { value: string | number; label: ReactNode; disabled?: boolean })[];
+    onChange?: (value: string, event: ChangeEvent<HTMLSelectElement>) => void;
+    label?: string;
+    icon?: ReactNode;
+  }
+>;
+export const SelectionToolbar: Component<
+  Div & {
+    count?: number;
+    label?: string;
+    actions?: { key?: string | number; label: ReactNode; icon?: ReactNode; tone?: "primary"; disabled?: boolean; run?: () => void }[];
+    onClear?: () => void;
+  }
+>;
+export type CommandPaletteItem = {
+  id: string | number;
+  label: ReactNode;
+  description?: ReactNode;
+  group?: string;
+  keywords?: string;
+  icon?: ReactNode;
+  disabled?: boolean;
+};
+export const CommandPalette: Component<
+  Div & {
+    open?: boolean;
+    items?: CommandPaletteItem[];
+    loading?: boolean;
+    onSelect?: (item: CommandPaletteItem) => void;
+    onClose?: () => void;
+    title?: string;
+    placeholder?: string;
+    empty?: ReactNode;
+  }
+>;
+export const SignInPanel: Component<
+  Div & {
+    brand?: ReactNode;
+    mark?: ReactNode;
+    title?: ReactNode;
+    description?: ReactNode;
+    usernameLabel?: ReactNode;
+    usernameType?: "text" | "email";
+    passwordLabel?: ReactNode;
+    submitLabel?: ReactNode;
+    pendingLabel?: ReactNode;
+    rememberLabel?: ReactNode;
+    forgotPasswordLabel?: ReactNode;
+    onForgotPassword?: () => void;
+    error?: ReactNode;
+    footer?: ReactNode;
+    onSubmit?: (credentials: { username: string; password: string; remember: boolean }) => void | Promise<void>;
+  }
+>;
+export const AdminLoginPage: Component<
+  Div & {
+    brand?: ReactNode;
+    mark?: ReactNode;
+    theme?: string;
+    tokens?: Record<string, string | number>;
+    eyebrow?: ReactNode;
+    welcomeTitle?: ReactNode;
+    welcomeDescription?: ReactNode;
+    sideContent?: ReactNode;
+    sideFooter?: ReactNode;
+    title?: ReactNode;
+    description?: ReactNode;
+    usernameLabel?: ReactNode;
+    usernameType?: "text" | "email";
+    passwordLabel?: ReactNode;
+    submitLabel?: ReactNode;
+    pendingLabel?: ReactNode;
+    rememberLabel?: ReactNode;
+    forgotPasswordLabel?: ReactNode;
+    onForgotPassword?: () => void;
+    error?: ReactNode;
+    footer?: ReactNode;
+    onSubmit?: (credentials: { username: string; password: string; remember: boolean }) => void | Promise<void>;
+  }
+>;
+export type ExportColumn<T> = { key: keyof T | string; label?: string; value?: (row: T) => unknown };
+export function CsvExportButton<T extends Record<string, unknown>>(props: {
+  rows?: T[];
+  columns?: ExportColumn<T>[];
+  filename?: string;
+  label?: ReactNode;
+} & Props<"button">): ReactElement;
+export function serializeCsv<T extends Record<string, unknown>>(
+  rows?: T[],
+  columns?: ExportColumn<T>[],
+): string;
+export function parseCsv(source: string): Record<string, string>[];
+export function CsvImportButton(props: {
+  columns?: (string | { key: string; label?: string; required?: boolean })[];
+  onImport?: (rows: Record<string, string>[], file: File) => void | Promise<void>;
+  filename?: string;
+  label?: ReactNode;
+  maxBytes?: number;
+  maxRows?: number;
+  strict?: boolean;
+  className?: string;
+  disabled?: boolean;
+}): ReactElement;
+
+export function resilientProvider(provider:PanelKitDataProvider,options?:{retries?:number;delay?:number}):PanelKitDataProvider & {
+ latest(key:string,resource:string,query?:DataQuery):Promise<ResourcePage>;
+ cancel(key:string):void;
+ optimistic<T>(key:string,apply:()=>()=>void,commit:()=>Promise<T>):Promise<T>;
+};
+export function connectInvalidation(cache:{invalidate(resource:string):void},channel:BroadcastChannel):{invalidate(resource:string):void;close():void};

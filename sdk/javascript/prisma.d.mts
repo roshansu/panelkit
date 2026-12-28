@@ -1,5 +1,5 @@
 import type {Panel} from './index.mjs'
-import type {Context,RecordRow} from './express.mjs'
+import type {AuditEvent,Context,PageResult,RecordRow} from './express.mjs'
 export interface PrismaBinding {
  model:object
  key?:string
@@ -9,6 +9,6 @@ export interface PrismaBinding {
 type RequestContext=Context & {body:unknown;query:Record<string,unknown>}
 export function prismaCrud(panel:Panel,bindings:Record<string,PrismaBinding>,options?:{
  tenant?:(ctx:RequestContext)=>string|Promise<string>
- audit?:(event:Record<string,unknown>)=>void|Promise<void>
-}):(ctx:RequestContext)=>Promise<RecordRow[]|void>
+ audit?:(event:AuditEvent)=>void|Promise<void>
+}):(ctx:RequestContext)=>Promise<RecordRow[]|PageResult|void>
 

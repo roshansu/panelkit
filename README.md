@@ -262,3 +262,5 @@ Windows SQL Server builds also include named pipes. SQL Server LocalDB testing u
 
 
 
+
+[Platform guide and benchmarks](docs/platform.html) · [Implementation status](ROADMAP.md)
