@@ -318,7 +318,7 @@ public ResponseEntity<String> dashboard() {
     ) +
     h("Connect a backend") +
     p(
-      "The renderer uses the same browser components as the React SDK. The gallery has 36 component builders and two helpers for panel context and resource loading. Select a framework to see the exact Java or C# builder calls. Preview settings reset local state. Table actions, media selection and layout editing are local until the application persists them.",
+      "The renderer uses the same browser components as the React SDK. The gallery includes 49 examples, including panel context and resource loading. Select a framework to see the exact Java or C# builder calls. Preview settings reset local state. Table actions, media selection and layout editing are local until the application persists them.",
     ) +
     p(
       "To submit a form, set its action to a same-origin path starting with a slash, give each field a name and set submitLabel. Configure authentication, authorization, request validation and CSRF protection in your host. The standalone examples have no login or write endpoint.",
@@ -402,6 +402,14 @@ function connectedGuide() {
         adapter +
         ". Restart the app, sign in with the new password and refresh. The order remains. Each page shows up to 25 rows.",
     ) +
+    h("Add PanelKit to an existing application") +
+    p("The ZIP already includes this dependency. For an existing " + ({express:"Express 5",spring:"Spring Boot 3.5",aspnet:"ASP.NET Core 8"})[dir] + " application, use the following " + (dir === "spring" ? "dependency inside the dependencies section of pom.xml." : "command from the project folder.")) +
+    code({
+      express:"npm install @panelkiit/core@2.3.0",
+      spring:"<dependency>\n  <groupId>io.github.roshansu</groupId>\n  <artifactId>panelkit-spring</artifactId>\n  <version>2.3.0</version>\n</dependency>",
+      aspnet:"dotnet add package PanelKit --version 2.3.0"
+    }[dir]) +
+    p("Configure " + adapter + " as in the example or use your own provider. Keep your existing authentication and pass the authenticated identity to the host.") +
     h("Connect your own resource") +
     p(
       'Open <a href="' +
@@ -456,11 +464,13 @@ function dataGuide() {
       "Prisma, Hibernate and Entity Framework accept the same query parameters. Authentication, resource permissions and tenant restrictions still apply. Fields must be declared in the resource. Unknown fields and invalid directions return HTTP 400.",
     ) +
     code(
-      "/admin/api/Orders?searchField=title&search=chair&filterField=status&filterValue=Paid&sort=title&direction=desc&limit=25&offset=0",
+      lang === "dotnet"
+        ? "/admin/api/Orders?searchField=Title&search=chair&filterField=Status&filterValue=Paid&sort=Title&direction=desc&limit=25&offset=0"
+        : "/admin/api/Orders?searchField=title&search=chair&filterField=status&filterValue=Paid&sort=title&direction=desc&limit=25&offset=0",
       "HTTP GET",
     ) +
     p(
-      "Search matches one string field. Exact filtering converts the value to the field type. Both conditions are combined. Sort uses asc or desc and breaks ties by record ID. Parameters must be single nonempty strings up to 256 characters. Case sensitivity follows the database. Prisma contains uses provider semantics, including SQL wildcard behavior. Hibernate and EF use literal substring search. ASP.NET starter field names are Title and Status.",
+      "Search matches one string field. Exact filtering converts the value to the field type. Both conditions are combined. Sort uses asc or desc and breaks ties by record ID. Send a single value for each parameter and limit search text to 200 characters. Case sensitivity follows the database. Prisma contains uses provider semantics, including SQL wildcard behavior. Hibernate and EF use literal substring search. ASP.NET starter field names are Title and Status.",
     ) +
     h("Saved views") +
     p(
@@ -487,7 +497,7 @@ function dataGuide() {
     ) +
     h("Run the checks") +
     code(
-      "cd sdk/react\nnpm install\nnpm run build\nnpm test\nnpm run test:ui\ncd ../..\nnode --test sdk/javascript/features-test.mjs",
+      "git clone https://github.com/roshansu/panelkit.git\ncd panelkit\ncd sdk/react\nnpm install\nnpm run build\nnpm test\nnpm run test:ui\ncd ../..\nnode --test sdk/javascript/features-test.mjs",
     ) +
     p(
       "The connected starter suites also check queries, rejected fields, audit persistence and database restart behavior. See " +
@@ -500,7 +510,7 @@ function dataGuide() {
 function dependencyGuide() {
   return (
     note(
-      "Published registry versions and current GitHub source versions are different. Registry installs below use the latest published versions verified in this repository; source-only features require building the repository SDKs.",
+      "All examples target PanelKit 2.3.0. Choose the SDK for your host and install the database driver used by your application.",
     ) +
     h("Runtime and host dependencies") +
     '<div class="table-wrap"><table><thead><tr><th>SDK</th><th>Required</th><th>Optional or host supplied</th><th>Published package</th></tr></thead><tbody>' +
@@ -580,7 +590,7 @@ function article() {
   if (slug === "react")
     return (
       note(
-        '<a href="components.html">Explore all 36 UI components and two hooks</a> with live previews, customization and copyable React code.',
+        '<a href="components.html">Explore all 49 live examples</a> with live previews, customization and copyable React code.',
       ) +
       h("Install the package") +
       p(
